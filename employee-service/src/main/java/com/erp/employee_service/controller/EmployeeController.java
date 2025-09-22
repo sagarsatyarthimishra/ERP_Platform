@@ -1,0 +1,146 @@
+package com.erp.employee_service.controller;
+
+import com.erp.employee_service.controller.email.EmailRequest;
+import com.erp.employee_service.dto.CreateEmployeeRequest;
+import com.erp.employee_service.dto.EmployeeResponse;
+import com.erp.employee_service.dto.UpdateEmployeeRequest;
+import com.erp.employee_service.dto.settings.Profile;
+import com.erp.employee_service.service.EmployeeService;
+import com.erp.employee_service.service.MailService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/employee")
+@Slf4j
+public class EmployeeController {
+
+    private final EmployeeService svc;
+    private final ObjectMapper objectMapper;
+    private final MailService mailService;
+
+    public EmployeeController(EmployeeService svc, ObjectMapper objectMapper, MailService mailService) {
+        this.svc = svc;
+        this.objectMapper = objectMapper;
+        this.mailService = mailService;
+    }
+
+    // Admin creates employee with optional profile picture in same request
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ResponseEntity<EmployeeResponse> create(
+            @RequestPart("employee") String employeeJson,
+            @RequestPart(value = "file", required = false) MultipartFile file) throws Exception {
+
+        // Add debug logging
+        log.info("Received create request with file: {}", file != null ? file.getOriginalFilename() : "null");
+        log.info("Employee JSON: {}", employeeJson);
+
+        // parse JSON string to DTO with clear error handling
+        CreateEmployeeRequest req;
+        try {
+            req = objectMapper.readValue(employeeJson, CreateEmployeeRequest.class);
+        } catch (Exception ex) {
+            log.error("Failed to parse employee JSON: {}", employeeJson, ex);
+            throw new IllegalArgumentException("Invalid 'employee' JSON part: " + ex.getMessage(), ex);
+        }
+
+        EmployeeResponse resp = svc.createEmployeeWithProfile(req, file);
+        return ResponseEntity.ok(resp);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
+    public ResponseEntity<Page<EmployeeResponse>> list(Pageable pageable) {
+        return ResponseEntity.ok(svc.getAll(pageable));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{employeeId}")
+    public ResponseEntity<EmployeeResponse> get(@PathVariable String employeeId) {
+        return ResponseEntity.ok(svc.getByEmployeeId(employeeId));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/me")
+    public ResponseEntity<EmployeeResponse> me(Authentication auth) {
+        String employeeId = auth.getName();
+        return ResponseEntity.ok(svc.getByEmployeeIdOrThrow(employeeId));
+    }
+
+    // Allow ADMIN to update employee and optionally upload a new profile picture in same request
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping(value = "/{employeeId}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ResponseEntity<EmployeeResponse> updateWithProfile(
+            @PathVariable String employeeId,
+            @RequestPart("employee") String employeeJson,
+            @RequestPart(value = "file", required = false) MultipartFile file) throws Exception {
+
+        UpdateEmployeeRequest req;
+        try {
+            req = objectMapper.readValue(employeeJson, UpdateEmployeeRequest.class);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid 'employee' JSON part: " + ex.getMessage(), ex);
+        }
+
+        EmployeeResponse resp = svc.updateByEmployeeIdWithProfile(employeeId, req, file);
+        return ResponseEntity.ok(resp);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{employeeId}")
+    public ResponseEntity<EmployeeResponse> update(@PathVariable String employeeId, @Valid @RequestBody UpdateEmployeeRequest req) {
+        return ResponseEntity.ok(svc.updateByEmployeeId(employeeId, req));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{employeeId}/role")
+    public ResponseEntity<EmployeeResponse> updateRole(@PathVariable String employeeId, @RequestBody java.util.Map<String,String> body) {
+        String role = body.get("role");
+        return ResponseEntity.ok(svc.updateRoleByEmployeeId(employeeId, role));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{employeeId}")
+    public ResponseEntity<?> delete(@PathVariable String employeeId) {
+        svc.deleteByEmployeeId(employeeId);
+        return ResponseEntity.ok(java.util.Map.of("status","success"));
+    }
+
+    //Profile Settings
+
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping(value = "/me", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public ResponseEntity<EmployeeResponse> profileSettings(
+            Authentication auth,
+            @RequestPart("employee") String employeeJson,
+            @RequestPart(value = "file", required = false) MultipartFile file) throws Exception {
+        String employeeId = auth.getName();
+        Profile req;
+        try {
+            req = objectMapper.readValue(employeeJson, Profile.class);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid 'employee' JSON part: " + ex.getMessage(), ex);
+        }
+
+        EmployeeResponse resp = svc.updateProfileByEmployeeIdSettings(employeeId, req, file);
+        return ResponseEntity.ok(resp);
+    }
+
+    //Invite Employee By mail
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/invite")
+    public ResponseEntity<?> invite(@Valid @RequestBody EmailRequest request) {
+        mailService.sendInviteEmail(request);
+        return ResponseEntity.ok().body("Invite email sent");
+    }
+}

@@ -1,0 +1,94 @@
+#server:
+#  port: 8081
+#
+#spring:
+#  application:
+#    name: auth-service
+#
+#  datasource:
+#    url: jdbc:postgresql://localhost:5432/erp_auth
+#    username: postgres
+#    password: Qurilo@1234
+#    driver-class-name: org.postgresql.Driver
+#
+#  jpa:
+#    hibernate:
+#      ddl-auto: update
+#    show-sql: true
+#
+#  mvc:
+#    pathmatch:
+#      matching-strategy: ant_path_matcher
+#
+#  mail:
+#   host: smtp.gmail.com
+#   port: 587
+#   username: sagarsatyarthi0@gmail.com
+#   password: wzdpefzubnljgqru
+#  auth:
+#    admin:
+#      emails: sagarsatyarthimishra@gmail.com
+#
+#
+#  # REMOVE mail configuration from here since we're using @Bean
+#  thymeleaf:
+#    enabled: true
+#    prefix: classpath:/templates/
+#    suffix: .html
+#    mode: HTML
+#    encoding: UTF-8
+#    cache: false
+#
+#eureka:
+#  client:
+#    service-url:
+#      defaultZone: http://localhost:8761/eureka/
+#
+#jwt:
+#  secret: 4f8b9d2c-7a3f-4d8a-9f2b-ea1c7b6a5d9f
+#
+#internal:
+#  api:
+#    key: K3y!9xR7$zTq2Lp8
+
+server:
+  port: 8081
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${DB_URL_AUTH}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  mail:
+    host: ${EMAIL_HOST}
+    port: ${EMAIL_PORT}
+    username: ${EMAIL_USERNAME}
+    password: ${EMAIL_PASSWORD}
+  auth:
+    admin:
+      emails: ${ADMIN_EMAILS}
+  thymeleaf:
+    enabled: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+jwt:
+  secret: ${JWT_SECRET}
+internal:
+  api:
+    key: ${INTERNAL_API_KEY}

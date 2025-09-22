@@ -1,0 +1,70 @@
+#server:
+#  port: 8080
+#spring:
+#  main:
+#    web-application-type: reactive
+#  application:
+#    name: gateway-service
+#  cloud:
+#    gateway:
+#      discovery:
+#        locator:
+#          enabled: true
+#          lower-case-service-id: true
+#      routes:
+#        - id: auth-service
+#          uri: lb://auth-service
+#          predicates:
+#            - Path=/auth/**,/internal/auth/**
+#        - id: employee-service
+#          uri: lb://employee-service
+#          predicates:
+#            - Path=/employee/**
+#        - id: admin-service
+#          uri: lb://employee-service
+#          predicates:
+#            - Path=/admin/**
+#eureka:
+#  client:
+#    service-url:
+#      defaultZone: http://localhost:8761/eureka/
+#jwt:
+#  secret: 4f8b9d2c-7a3f-4d8a-9f2b-ea1c7b6a5d9f
+#internal:
+#  api:
+#    key: K3y!9xR7$zTq2Lp8
+server:
+  port: 8080
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**,/internal/auth/**
+        - id: employee-service
+          uri: lb://employee-service
+          predicates:
+            - Path=/employee/**
+        - id: admin-service
+          uri: lb://employee-service
+          predicates:
+            - Path=/admin/**
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+jwt:
+  secret: ${JWT_SECRET}
+internal:
+  api:
+    key: ${INTERNAL_API_KEY}
