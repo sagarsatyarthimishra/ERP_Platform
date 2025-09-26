@@ -10,12 +10,6 @@ import java.util.Properties;
 
 @Configuration
 public class MailConfig {
-            /*
-        mailSender.setHost("smtp.gmail.com");
-        mailSender.setPort(587);
-        mailSender.setUsername("sagarsatyarthi0@gmail.com");
-            mailSender.setPassword("wzdpefzubnljgqru");
-         */
 
     @Value("${spring.mail.host:smtp.gmail.com}")
     private String host;
@@ -44,8 +38,6 @@ public class MailConfig {
         props.put("mail.smtp.connectiontimeout", "5000");
         props.put("mail.smtp.timeout", "5000");
         props.put("mail.smtp.writetimeout", "5000");
-        // props.put("mail.debug", "true"); // enable locally only
-
         return mailSender;
     }
 }

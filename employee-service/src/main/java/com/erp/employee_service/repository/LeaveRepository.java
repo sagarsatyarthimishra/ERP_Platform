@@ -38,7 +38,6 @@ public interface LeaveRepository extends JpaRepository<Leave, Long> {
     Optional<Leave> findFirstByEmployeeAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(Employee emp, String approved, LocalDate date, LocalDate date1);
 
     //Attendance Management
-    // in LeaveRepository
     List<Leave> findByEmployeeAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             Employee employee, LeaveStatus status, LocalDate date1, LocalDate date2);
 

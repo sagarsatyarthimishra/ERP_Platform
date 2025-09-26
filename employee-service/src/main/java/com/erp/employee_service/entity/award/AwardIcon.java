@@ -26,5 +26,4 @@ public class AwardIcon {
 
     private LocalDateTime uploadedAt = LocalDateTime.now();
 
-    // No employee association needed for award icons
 }

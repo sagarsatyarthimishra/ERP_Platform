@@ -87,21 +87,6 @@ public ResponseEntity<?> applyLeave(
         return ResponseEntity.ok(leaveService.updateLeaveStatus(leaveId, statusDto, adminId));
     }
 
-//    @PutMapping(value = "/{leaveId}", consumes = "multipart/form-data")
-//    public ResponseEntity<LeaveResponseDto> updateLeave(
-//            @PathVariable Long leaveId,
-//            @AuthenticationPrincipal String employeeId,
-//            @RequestPart("leaveData") String leaveDataJson,
-//            @RequestPart(value = "documents", required = false) List<MultipartFile> documents) {
-//
-//        try {
-//            LeaveRequestDto requestDto = objectMapper.readValue(leaveDataJson, LeaveRequestDto.class);
-//            return ResponseEntity.ok(leaveService.updateLeave(leaveId, requestDto, documents, employeeId));
-//        } catch (Exception e) {
-//            throw new RuntimeException("Failed to parse leave data", e);
-//        }
-//    }
-
     @GetMapping("/calendar")
     public ResponseEntity<List<LeaveCalendarDto>> getLeaveCalendar(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {

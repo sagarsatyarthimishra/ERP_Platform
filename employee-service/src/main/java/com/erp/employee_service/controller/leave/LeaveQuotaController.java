@@ -2,7 +2,6 @@ package com.erp.employee_service.controller.leave;
 
 import com.erp.employee_service.dto.leave.LeaveQuotaResponse;
 import com.erp.employee_service.entity.leave.LeaveQuota;
-import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.leave.LeaveQuotaService;
 import lombok.RequiredArgsConstructor;

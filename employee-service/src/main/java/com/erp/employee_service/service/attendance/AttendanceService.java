@@ -2,6 +2,7 @@ package com.erp.employee_service.service.attendance;
 
 import com.erp.employee_service.dto.attendance.AttendanceMarkResult;
 import com.erp.employee_service.dto.attendance.AttendancePayload;
+import com.erp.employee_service.dto.notification.SendNotificationDto;
 import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.entity.attendance.Attendance;
 import com.erp.employee_service.entity.holiday.Holiday;
@@ -11,6 +12,7 @@ import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.repository.AttendanceRepository;
 import com.erp.employee_service.repository.HolidayRepository;
 import com.erp.employee_service.repository.LeaveRepository;
+import com.erp.employee_service.service.notification.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -28,15 +29,18 @@ public class AttendanceService {
     private final EmployeeRepository employeeRepository;
     private final LeaveRepository leaveRepository;
     private final HolidayRepository holidayRepository;
+    private final NotificationService notificationService;
 
     public AttendanceService(AttendanceRepository attendanceRepository,
                              EmployeeRepository employeeRepository,
                              LeaveRepository leaveRepository,
-                             HolidayRepository holidayRepository) {
+                             HolidayRepository holidayRepository,
+                             NotificationService notificationService) {
         this.attendanceRepository = attendanceRepository;
         this.employeeRepository = employeeRepository;
         this.leaveRepository = leaveRepository;
         this.holidayRepository = holidayRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -182,6 +186,9 @@ public class AttendanceService {
             }
 
             result.put(emp.getEmployeeId(), perDateResult);
+
+            // Send notification to employee about attendance marking
+            sendAttendanceNotification(emp, markedBy, dates, overwrite);
         }
 
         return result;
@@ -395,6 +402,9 @@ public class AttendanceService {
 
         attendanceRepository.deleteByEmployeeAndDate(employee, date);
         log.info("Deleted attendance for employee {} on date {}", employeeId, date);
+
+        // Send notification about attendance deletion
+        sendAttendanceDeletionNotification(employee, date);
     }
 
     /**
@@ -476,5 +486,59 @@ public class AttendanceService {
         }
 
         return calendar;
+    }
+
+    /**
+     * Send notification to employee about attendance marking
+     */
+    private void sendAttendanceNotification(Employee employee, Employee markedBy, List<LocalDate> dates, boolean overwrite) {
+        try {
+            String markedByName = markedBy != null ? markedBy.getName() : "System";
+            String title = "Attendance Marked";
+            String message = String.format("Your attendance has been marked by %s for %d date(s). %s",
+                    markedByName,
+                    dates.size(),
+                    overwrite ? "(Overwritten mode)" : "");
+
+            // Create SendNotificationDto
+            SendNotificationDto notificationDto = new SendNotificationDto();
+            notificationDto.setReceiverEmployeeId(employee.getEmployeeId());
+            notificationDto.setTitle(title);
+            notificationDto.setMessage(message);
+            notificationDto.setType("ATTENDANCE");
+
+            notificationService.sendNotification(
+                    markedBy != null ? markedBy.getEmployeeId() : null,
+                    notificationDto
+            );
+        } catch (Exception e) {
+            log.error("Failed to send attendance notification to employee {}: {}",
+                    employee.getEmployeeId(), e.getMessage());
+        }
+    }
+
+    /**
+     * Send notification about attendance deletion
+     */
+    private void sendAttendanceDeletionNotification(Employee employee, LocalDate date) {
+        try {
+            String title = "Attendance Deleted";
+            String message = String.format("Your attendance record for date %s has been deleted.", date);
+
+            // Create SendNotificationDto
+            SendNotificationDto notificationDto = new SendNotificationDto();
+            notificationDto.setReceiverEmployeeId(employee.getEmployeeId());
+            notificationDto.setTitle(title);
+            notificationDto.setMessage(message);
+            notificationDto.setType("ATTENDANCE_DELETION");
+
+            notificationService.sendNotification(
+                    null, // system generated
+                    notificationDto
+            );
+        } catch (Exception e) {
+            log.error("Failed to send attendance deletion notification to employee {}: {}",
+                    employee.getEmployeeId(), e.getMessage());
+        }
     }
 }

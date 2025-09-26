@@ -2,7 +2,6 @@ package com.erp.employee_service.service.appreciation;
 
 import com.erp.employee_service.dto.appreciation.AppreciationRequestDto;
 import com.erp.employee_service.dto.appreciation.AppreciationResponseDto;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 

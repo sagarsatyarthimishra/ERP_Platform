@@ -44,9 +44,9 @@ public class NotificationController {
 
     @PostMapping("/{id}/mark-read")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> markRead(@PathVariable Long id, java.security.Principal p) {
+    public ResponseEntity<String> markRead(@PathVariable Long id, java.security.Principal p) {
         svc.markRead(id, p.getName());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok("success");
     }
 
     @PostMapping("/{id}/mark-unread")

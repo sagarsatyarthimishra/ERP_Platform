@@ -11,5 +11,4 @@ public class LoginRequest {
     private String employeeId;
     private String password;
 
-    // Getters and Setters
 }

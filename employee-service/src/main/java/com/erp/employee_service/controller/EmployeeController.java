@@ -5,6 +5,7 @@ import com.erp.employee_service.dto.CreateEmployeeRequest;
 import com.erp.employee_service.dto.EmployeeResponse;
 import com.erp.employee_service.dto.UpdateEmployeeRequest;
 import com.erp.employee_service.dto.settings.Profile;
+import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.EmployeeService;
 import com.erp.employee_service.service.MailService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,11 +28,16 @@ public class EmployeeController {
     private final EmployeeService svc;
     private final ObjectMapper objectMapper;
     private final MailService mailService;
+    private final EmployeeRepository employeeRepository;
 
-    public EmployeeController(EmployeeService svc, ObjectMapper objectMapper, MailService mailService) {
+    public EmployeeController(EmployeeService svc,
+                              ObjectMapper objectMapper,
+                              MailService mailService,
+                              EmployeeRepository employeeRepository) {
         this.svc = svc;
         this.objectMapper = objectMapper;
         this.mailService = mailService;
+        this.employeeRepository = employeeRepository;
     }
 
     // Admin creates employee with optional profile picture in same request
@@ -69,6 +75,8 @@ public class EmployeeController {
     public ResponseEntity<EmployeeResponse> get(@PathVariable String employeeId) {
         return ResponseEntity.ok(svc.getByEmployeeId(employeeId));
     }
+
+
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
@@ -143,4 +151,28 @@ public class EmployeeController {
         mailService.sendInviteEmail(request);
         return ResponseEntity.ok().body("Invite email sent");
     }
+
+    @GetMapping("/exists/{employeeId}")
+    public Boolean checkEmployeeExists(
+            @PathVariable("employeeId") String employeeId,
+            @RequestHeader(value = "Authorization", required = false) String token
+    ){
+        return employeeRepository.findByEmployeeId(employeeId).isPresent();
+    }
+
+    // Lightweight meta endpoint: public (no @PreAuthorize) so other services can call without token
+    @GetMapping("/meta/{employeeId}")
+    public ResponseEntity<com.erp.employee_service.dto.meta.EmployeeMetaDto> meta(@PathVariable String employeeId) {
+        var emp = svc.getByEmployeeId(employeeId);
+
+        com.erp.employee_service.dto.meta.EmployeeMetaDto out = new com.erp.employee_service.dto.meta.EmployeeMetaDto();
+        out.setEmployeeId(emp.getEmployeeId());
+        out.setName(emp.getName());
+        out.setDesignation(emp.getDesignationName());
+        out.setDepartment(emp.getDepartmentName());
+        out.setProfileUrl(emp.getProfilePictureUrl());
+
+        return ResponseEntity.ok(out);
+    }
+
 }
