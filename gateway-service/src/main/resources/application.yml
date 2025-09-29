@@ -54,11 +54,11 @@ spring:
         - id: employee-service
           uri: lb://employee-service
           predicates:
-            - Path=/employee/**
-        - id: admin-service
-          uri: lb://employee-service
-          predicates:
-            - Path=/admin/**
+            - Path=/employee/**,/admin/**
+#        - id: admin-service
+#          uri: lb://employee-service
+#          predicates:
+#            - Path=/admin/**
         - id: client-service
           uri: lb://client-service
           predicates:
@@ -67,6 +67,10 @@ spring:
           uri: lb://lead-service
           predicates:
             - Path=/leads/**,/deals/**,/stages/**
+        - id: project-service
+          uri: lb://project-service
+          predicates:
+            - Path=/project/**,/admin/task/**,/task/**,/timesheet/**,/api/projects/**,/admin/task-stages/**,/admin/task-categories/**
 eureka:
   client:
     service-url:

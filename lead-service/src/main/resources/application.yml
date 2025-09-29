@@ -5,7 +5,7 @@ spring:
   application:
     name: lead-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/erp_lead
+    url: ${DB_URL_LEAD}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver

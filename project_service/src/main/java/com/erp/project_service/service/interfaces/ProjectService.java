@@ -1,0 +1,21 @@
+package com.erp.project_service.service.interfaces;
+
+import com.erp.project_service.dto.project.ProjectCreateRequest;
+import com.erp.project_service.dto.project.ProjectDto;
+import com.erp.project_service.dto.project.ProjectUpdateRequest;
+
+import java.util.List;
+
+public interface ProjectService {
+    ProjectDto createProject(ProjectCreateRequest req, String createdBy);
+    ProjectDto getProject(Long id, String requesterId);
+    ProjectDto updateProject(Long id, ProjectUpdateRequest req, String updatedBy);
+    void deleteProject(Long id, String deletedBy);
+    List<ProjectDto> listProjectsForEmployee(String employeeId, int page, int size);
+    void addAssignedEmployees(Long projectId, List<String> employeeIds, String actor);
+    void removeAssignedEmployee(Long projectId, String employeeId, String actor);
+    void updateStatus(Long projectId, String status, String actor);
+    void updateProgress(Long projectId, Integer percent, String actor);
+    // metrics
+    com.erp.project_service.dto.project.ProjectDto getProjectWithMetrics(Long projectId, String requesterId);
+}

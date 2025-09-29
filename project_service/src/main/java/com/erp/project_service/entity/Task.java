@@ -1,0 +1,101 @@
+package com.erp.project_service.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "tasks", indexes = {
+        @Index(name = "idx_task_project", columnList = "project_id"),
+        @Index(name = "idx_task_status", columnList = "status_id")
+})
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Task extends BaseAuditable {
+
+    @Column(name = "title", nullable = false)
+    @NotBlank
+    private String title;
+
+    @Column(name = "category")
+    private String category; // or reference TaskCategory
+
+    @Column(name = "project_id", nullable = false)
+    private Long projectId;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
+    @Column(name = "no_due_date")
+    private boolean noDueDate = false;
+
+    // status stored as reference to TaskStage id (status_id)
+    @Column(name = "status_id")
+    private Long statusId;
+
+    // assigned employee ids
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "task_assigned_employees", joinColumns = @JoinColumn(name = "task_id"))
+    @Column(name = "employee_id", length = 50)
+    private Set<String> assignedEmployeeIds = new HashSet<>();
+
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
+    // many-to-many: task <-> label
+    @ManyToMany
+    @JoinTable(
+            name = "task_labels",
+            joinColumns = @JoinColumn(name = "task_id"),
+            inverseJoinColumns = @JoinColumn(name = "label_id")
+    )
+    private Set<Label> labels = new HashSet<>();
+
+    @Column(name = "milestone_id")
+    private Long milestoneId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", length = 20)
+    private TaskPriority priority = TaskPriority.MEDIUM;
+
+    @Column(name = "is_private")
+    private boolean isPrivate = false;
+
+    // time estimate in minutes (nullable)
+    @Column(name = "time_estimate_minutes")
+    private Integer timeEstimateMinutes;
+
+    @Column(name = "is_dependent")
+    private boolean isDependent = false;
+
+    @Column(name = "dependent_task_id")
+    private Long dependentTaskId;
+
+    // attachments are stored in FileMeta (FileMeta.taskId)
+    @Column(name = "duplicate_of_task_id")
+    private Long duplicateOfTaskId;
+
+    @Column(name = "status_enum", length = 20)
+    private String statusEnum; // fallback/default textual status such as WAITING/INCOMPLETE
+
+    private String createdBy;
+
+    @CreationTimestamp
+    private LocalDateTime createdDate;
+
+    @UpdateTimestamp
+    private LocalDateTime updatedDate;
+}
