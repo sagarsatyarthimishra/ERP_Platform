@@ -2,9 +2,11 @@ package com.erp.project_service.service.impl;
 
 import com.erp.project_service.dto.task.LabelDto;
 import com.erp.project_service.entity.Label;
+import com.erp.project_service.entity.Project;
 import com.erp.project_service.exception.NotFoundException;
 import com.erp.project_service.mapper.LabelMapper;
 import com.erp.project_service.repository.LabelRepository;
+import com.erp.project_service.repository.ProjectRepository;
 import com.erp.project_service.service.interfaces.LabelService;
 import com.erp.project_service.service.interfaces.ProjectActivityService;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
 public class LabelServiceImpl implements LabelService {
 
     private final LabelRepository repo;
+    private final ProjectRepository projectRepository;
     private final ProjectActivityService activityService;
 
     @Override
@@ -33,7 +36,7 @@ public class LabelServiceImpl implements LabelService {
                 .build();
         Label saved = repo.save(e);
         activityService.record(e.getProjectId(), createdBy, "LABEL_CREATED", String.valueOf(saved.getId()));
-        return LabelMapper.toDto(saved);
+        return enrich(LabelMapper.toDto(saved)); // ✅ Add enrichment
     }
 
     @Override
@@ -46,7 +49,7 @@ public class LabelServiceImpl implements LabelService {
         e.setUpdatedBy(updatedBy);
         Label saved = repo.save(e);
         activityService.record(e.getProjectId(), updatedBy, "LABEL_UPDATED", String.valueOf(saved.getId()));
-        return LabelMapper.toDto(saved);
+        return enrich(LabelMapper.toDto(saved)); // ✅ Add enrichment
     }
 
     @Override
@@ -59,6 +62,26 @@ public class LabelServiceImpl implements LabelService {
 
     @Override
     public List<LabelDto> listByProject(Long projectId) {
-        return repo.findByProjectId(projectId).stream().map(LabelMapper::toDto).collect(Collectors.toList());
+        return repo.findByProjectId(projectId).stream()
+                .map(LabelMapper::toDto)
+                .map(this::enrich) // ✅ Add enrichment
+                .collect(Collectors.toList());
+    }
+
+    // ✅ Add enrichment method to populate projectName
+    private LabelDto enrich(LabelDto dto) {
+        if (dto == null || dto.getProjectId() == null) return dto;
+
+        try {
+            Project project = projectRepository.findById(dto.getProjectId()).orElse(null);
+            if (project != null) {
+                dto.setProjectName(project.getName());
+            }
+        } catch (Exception e) {
+            // Log error but don't fail the request
+            System.err.println("Failed to fetch project for label enrichment: " + e.getMessage());
+        }
+
+        return dto;
     }
 }

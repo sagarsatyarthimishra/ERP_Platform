@@ -28,7 +28,7 @@ public class ProjectCreateRequest {
 
     private String category;
     private Long departmentId; // from employee-service
-    private Long clientId; // from client-service
+    private String clientId; // from client-service
     private MultipartFile companyFile;
     private Set<String> assignedEmployeeIds;
     private String summary;

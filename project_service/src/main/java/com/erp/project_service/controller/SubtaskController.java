@@ -2,9 +2,13 @@ package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.task.SubtaskCreateRequest;
 import com.erp.project_service.dto.task.SubtaskDto;
+import com.erp.project_service.entity.Subtask;
+import com.erp.project_service.exception.NotFoundException;
+import com.erp.project_service.repository.SubtaskRepository;
 import com.erp.project_service.service.interfaces.SubtaskService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +21,7 @@ import java.util.List;
 public class SubtaskController {
 
     private final SubtaskService svc;
+    private final SubtaskRepository subtaskRepository;
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @PostMapping
@@ -42,8 +47,18 @@ public class SubtaskController {
 
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @DeleteMapping("/{subtaskId}")
-    public ResponseEntity<?> delete(@PathVariable Long subtaskId) {
+    public ResponseEntity<?> delete(@PathVariable Long taskId, @PathVariable Long subtaskId) {
         String actor = SecurityUtils.getCurrentUserId();
+
+        // Find subtask and validate ownership
+        Subtask subtask = subtaskRepository.findById(subtaskId)
+                .orElseThrow(() -> new NotFoundException("Subtask not found"));
+
+        if (!subtask.getTaskId().equals(taskId)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Subtask does not belong to the specified task");
+        }
+
         svc.delete(subtaskId, actor);
         return ResponseEntity.noContent().build();
     }

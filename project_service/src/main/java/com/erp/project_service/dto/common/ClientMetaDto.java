@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ClientMetaDto {
-    private Long clientId;
+    private String clientId;
     private String name;
-    private String profileUrl;
+    private String profilePictureUrl;
 }

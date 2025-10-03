@@ -47,7 +47,7 @@ public class Project extends BaseAuditable {
     private Long departmentId; // reference to employee-service department id
 
     @Column(name = "client_id")
-    private Long clientId; // reference to client-service client id
+    private String clientId; // reference to client-service client id
 
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;
@@ -81,7 +81,7 @@ public class Project extends BaseAuditable {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "project_status", length = 20)
-    private ProjectStatus projectStatus = ProjectStatus.PLANNED;
+    private ProjectStatus projectStatus = ProjectStatus.NOT_STARTED;
 
     @Column(name = "progress_percent")
     private Integer progressPercent = 0; // 0-100
@@ -98,6 +98,4 @@ public class Project extends BaseAuditable {
 
     @Column(name = "cached_profit", precision = 19, scale = 2)
     private BigDecimal cachedProfit;
-
-
 }

@@ -8,6 +8,7 @@ public class LabelDto {
     private String name;
     private String colorCode;
     private Long projectId;
+    private String projectName;
     private String description;
     private String createdBy;
 }

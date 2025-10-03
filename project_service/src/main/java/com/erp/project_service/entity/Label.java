@@ -23,7 +23,7 @@ public class Label extends BaseAuditable {
     @Column(name = "color_code", length = 50)
     private String colorCode;
 
-    @Column(name = "project_id", nullable = false)
+    @Column(name = "project_id")
     private Long projectId;
 
     @Column(name = "description", columnDefinition = "TEXT")

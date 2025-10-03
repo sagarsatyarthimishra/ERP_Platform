@@ -1,5 +1,6 @@
 package com.erp.employee_service.service.attendance;
 
+import com.erp.employee_service.dto.attendance.AttendanceDTO;
 import com.erp.employee_service.dto.attendance.AttendanceMarkResult;
 import com.erp.employee_service.dto.attendance.AttendancePayload;
 import com.erp.employee_service.dto.notification.SendNotificationDto;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -540,5 +542,11 @@ public class AttendanceService {
             log.error("Failed to send attendance deletion notification to employee {}: {}",
                     employee.getEmployeeId(), e.getMessage());
         }
+    }
+
+    public List<AttendanceDTO> getAllSavedAttendance() {
+        return attendanceRepository.findAllWithEmployees().stream()
+                .map(attendance -> new AttendanceDTO(attendance))
+                .collect(Collectors.toList());
     }
 }

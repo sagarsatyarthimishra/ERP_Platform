@@ -1,9 +1,9 @@
 package com.erp.project_service.entity;
 
 public enum ProjectStatus {
-    PLANNED,
-    ONGOING,
-    HOLD,
-    COMPLETED,
-    CANCELLED
+    IN_PROGRESS,
+    NOT_STARTED,
+    ON_HOLD,
+    CANCELLED,
+    FINISHED,
 }

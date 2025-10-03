@@ -1,38 +1,89 @@
 package com.erp.project_service.controller.admin;
 
 import com.erp.project_service.dto.task.TaskCreateRequest;
+import com.erp.project_service.dto.task.TaskCreateRequestConverter;
 import com.erp.project_service.dto.task.TaskDto;
 import com.erp.project_service.service.interfaces.TaskCopyService;
 import com.erp.project_service.service.interfaces.TaskService;
 import com.erp.project_service.security.SecurityUtils;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 @RestController
-@RequestMapping("/admin/projects/{projectId}/tasks")
+@RequestMapping("/api/projects/tasks")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class AdminTaskController {
 
     private final TaskService svc;
     private final TaskCopyService taskCopyService;
+    private final TaskCreateRequestConverter requestConverter;
+    private final TaskService taskService;
 
-    @PostMapping
-    public ResponseEntity<TaskDto> create(@PathVariable Long projectId, @RequestBody TaskCreateRequest req) {
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<TaskDto> create(
+            @RequestParam(value = "projectId", required = false) Long projectId,
+            @RequestParam("title") String title,
+            @RequestParam(value = "category", required = false) Long categoryId,
+            @RequestParam(value = "startDate", required = false) String startDate,
+            @RequestParam(value = "dueDate", required = false) String dueDate,
+            @RequestParam(value = "noDueDate", required = false) String noDueDate,
+            @RequestParam(value = "taskStageId", required = false) Long taskStageId,
+            @RequestParam(value = "taskFile", required = false) MultipartFile taskFile,
+            @RequestParam(value = "assignedEmployeeIds", required = false) String assignedEmployeeIds,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "labelIds", required = false) String labelIds,
+            @RequestParam(value = "milestoneId", required = false) String milestoneId,
+            @RequestParam(value = "priority", required = false) String priority,
+            @RequestParam(value = "isPrivate", required = false) String isPrivate,
+            @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes,
+            @RequestParam(value = "isDependent", required = false) String isDependent,
+            @RequestParam(value = "dependentTaskId", required = false) String dependentTaskId) {
+
         String actor = SecurityUtils.getCurrentUserId();
+
+        TaskCreateRequest req = requestConverter.fromFormData(
+                title, categoryId, projectId.toString(), startDate, dueDate, noDueDate,
+                taskStageId, taskFile, assignedEmployeeIds, description, labelIds,
+                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId
+        );
+
         return ResponseEntity.status(201).body(svc.create(projectId, req, actor));
     }
 
-    @PutMapping("/{taskId}")
-    public ResponseEntity<TaskDto> update(@PathVariable Long projectId, @PathVariable Long taskId, @RequestBody TaskCreateRequest req) {
+    @PutMapping(value = "/{taskId}", consumes = "multipart/form-data")
+    public ResponseEntity<TaskDto> update(
+            @RequestParam(value = "projectId", required = false) Long projectId,
+            @PathVariable Long taskId,
+            @RequestParam("title") String title,
+            @RequestParam(value = "category", required = false) Long categoryId,
+            @RequestParam(value = "startDate", required = false) String startDate,
+            @RequestParam(value = "dueDate", required = false) String dueDate,
+            @RequestParam(value = "noDueDate", required = false) String noDueDate,
+            @RequestParam(value = "taskStageId", required = false) Long taskStageId,
+            @RequestParam(value = "taskFile", required = false) MultipartFile taskFile,
+            @RequestParam(value = "assignedEmployeeIds", required = false) String assignedEmployeeIds,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam(value = "labelIds", required = false) String labelIds,
+            @RequestParam(value = "milestoneId", required = false) String milestoneId,
+            @RequestParam(value = "priority", required = false) String priority,
+            @RequestParam(value = "isPrivate", required = false) String isPrivate,
+            @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes,
+            @RequestParam(value = "isDependent", required = false) String isDependent,
+            @RequestParam(value = "dependentTaskId", required = false) String dependentTaskId) {
+
         String actor = SecurityUtils.getCurrentUserId();
+
+        TaskCreateRequest req = requestConverter.fromFormData(
+                title, categoryId, projectId.toString(), startDate, dueDate, noDueDate,
+                taskStageId, taskFile, assignedEmployeeIds, description, labelIds,
+                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId
+        );
+
         return ResponseEntity.ok(svc.update(projectId, taskId, req, actor));
     }
 
@@ -43,36 +94,9 @@ public class AdminTaskController {
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/{taskId}/status")
-    public ResponseEntity<TaskDto> changeStatus(@PathVariable Long projectId, @PathVariable Long taskId, @RequestParam Long statusId) {
-        String actor = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(svc.changeStatus(projectId, taskId, statusId, actor));
-    }
-
-    @PostMapping("/{taskId}/duplicate")
-    public ResponseEntity<TaskDto> duplicate(@PathVariable Long projectId, @PathVariable Long taskId) {
-        String actor = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(svc.duplicate(projectId, taskId, actor));
-    }
-
-    @PostMapping("/{taskId}/approve")
-    public ResponseEntity<TaskDto> approve(@PathVariable Long projectId, @PathVariable Long taskId) {
-        String actor = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(svc.approveWaitingTask(projectId, taskId, actor));
-    }
-
     @GetMapping
     public ResponseEntity<List<TaskDto>> list(@PathVariable Long projectId) {
         return ResponseEntity.ok(svc.listByProject(projectId));
-    }
-
-    @PostMapping("/{taskId}/copy-links")
-    public ResponseEntity<java.util.Map<String,String>> createCopyLink(@PathVariable Long projectId, @PathVariable Long taskId) throws JsonProcessingException {
-        // fetch task, build TaskDto via TaskMapper + enrich as needed
-        TaskDto t = svc.get(projectId, taskId, SecurityUtils.getCurrentUserId());
-        String snapshot = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(t);
-        UUID key = taskCopyService.createCopy(projectId, taskId, snapshot, SecurityUtils.getCurrentUserId());
-        return ResponseEntity.ok(Map.of("link", "/task-copy/" + key.toString()));
     }
 
 }

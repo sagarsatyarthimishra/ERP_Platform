@@ -47,10 +47,17 @@ public class NoteController {
     }
 
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    @DeleteMapping("/notes/{noteId}")
-    public ResponseEntity<?> deleteNote(@PathVariable Long noteId) {
+    @DeleteMapping("/notes/task/{noteId}")
+    public ResponseEntity<?> deleteTaskNote(@PathVariable Long noteId) {
         String actor = SecurityUtils.getCurrentUserId();
         svc.deleteTaskNote(noteId, actor); // works for both types
+        return ResponseEntity.noContent().build();
+    }
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @DeleteMapping("/notes/project/{noteId}")
+    public ResponseEntity<?> deleteProjectNote(@PathVariable Long noteId) {
+        String actor = SecurityUtils.getCurrentUserId();
+        svc.deleteProjectNote(noteId, actor); // works for both types
         return ResponseEntity.noContent().build();
     }
 }

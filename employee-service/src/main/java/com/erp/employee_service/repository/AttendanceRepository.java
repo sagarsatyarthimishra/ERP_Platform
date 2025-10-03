@@ -2,6 +2,7 @@ package com.erp.employee_service.repository;
 
 import com.erp.employee_service.entity.attendance.Attendance;
 import com.erp.employee_service.entity.Employee;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -39,4 +40,11 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     List<Attendance> findByEmployeeIdAndDateRange(@Param("employeeId") String employeeId,
                                                   @Param("startDate") LocalDate startDate,
                                                   @Param("endDate") LocalDate endDate);
+
+    @EntityGraph(attributePaths = {"employee", "markedBy"})
+    List<Attendance> findAll();
+
+    // Or with a custom query
+    @Query("SELECT a FROM Attendance a JOIN FETCH a.employee LEFT JOIN FETCH a.markedBy")
+    List<Attendance> findAllWithEmployees();
 }

@@ -30,7 +30,7 @@ public class ProjectMilestone extends BaseAuditable {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20)
-    private MilestoneStatus status = MilestoneStatus.PLANNED;
+    private MilestoneStatus status = MilestoneStatus.INCOMPLETE;
 
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;

@@ -29,6 +29,7 @@ spring:
     mode: HTML
     encoding: UTF-8
     cache: false
+
 eureka:
   client:
     service-url:

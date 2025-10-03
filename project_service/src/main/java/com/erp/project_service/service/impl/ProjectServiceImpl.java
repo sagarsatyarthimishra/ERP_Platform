@@ -8,6 +8,7 @@ import com.erp.project_service.dto.file.FileMetaDto;
 import com.erp.project_service.dto.project.ProjectCreateRequest;
 import com.erp.project_service.dto.project.ProjectDto;
 import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.entity.FileMeta;
 import com.erp.project_service.entity.Project;
 import com.erp.project_service.exception.NotFoundException;
 import com.erp.project_service.mapper.FileMetaMapper;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -91,16 +93,49 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
     @Transactional
     public ProjectDto updateProject(Long id, ProjectUpdateRequest req, String updatedBy) {
         Project p = projectRepository.findById(id).orElseThrow(() -> new NotFoundException("Project not found"));
+
+        // Apply all updates using ProjectMapper
         ProjectMapper.applyUpdate(req, p);
         p.setUpdatedBy(updatedBy);
+
         Project saved = projectRepository.save(p);
+
+        // Handle file upload if present during update
+        if (req.getCompanyFile() != null && !req.getCompanyFile().isEmpty()) {
+            uploadCompanyFile(req.getCompanyFile(), saved.getId(), updatedBy);
+        }
+
         activityService.record(saved.getId(), updatedBy, "PROJECT_UPDATED", null);
         return enrich(ProjectMapper.toDto(saved));
     }
 
+    @Transactional
     @Override
+    public List<Project> getAll(){
+     return projectRepository.findAll();
+    }
+
+    @Override
+    @Transactional
     public void deleteProject(Long id, String deletedBy) {
-        if (!projectRepository.existsById(id)) throw new NotFoundException("Project not found");
+        // ✅ FIX: First get the project to check existence
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Project not found"));
+
+        // ✅ FIX: Delete associated files first
+        List<FileMeta> projectFiles = fileMetaRepository.findByProjectId(id);
+        System.out.println("Deleting " + projectFiles.size() + " files for project: " + id);
+
+        for (FileMeta file : projectFiles) {
+            try {
+                fileService.deleteFile(file.getId(), deletedBy);
+            } catch (Exception e) {
+                System.err.println("Failed to delete file: " + file.getId() + ", error: " + e.getMessage());
+                // Continue with other files even if one fails
+            }
+        }
+
+        // ✅ Now delete the project
         projectRepository.deleteById(id);
         activityService.record(id, deletedBy, "PROJECT_DELETED", null);
     }
@@ -170,17 +205,18 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
     // helper to call clients and attach meta + files
     private ProjectDto enrich(ProjectDto dto) {
         if (dto == null) return null;
+
         // client meta
         try {
-            ClientMetaDto client = clientClient.getClient(dto.getClientId());
+            ClientMetaDto client = clientClient.getClients(dto.getClientId());
             dto.setClient(client);
         } catch (Exception ex) {
-            // ignore client enrichment failure
+            System.err.println("Failed to fetch client: " + dto.getClientId() + ", error: " + ex.getMessage());
         }
 
         // assigned employees meta
         if (dto.getAssignedEmployeeIds() != null && !dto.getAssignedEmployeeIds().isEmpty()) {
-            List<com.erp.project_service.dto.common.EmployeeMetaDto> list = dto.getAssignedEmployeeIds().stream()
+            List<EmployeeMetaDto> list = dto.getAssignedEmployeeIds().stream()
                     .map(id -> {
                         try { return employeeClient.getMeta(id); } catch (Exception e) { return null; }
                     })
@@ -188,10 +224,15 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
             dto.setAssignedEmployees(list);
         }
 
-        // project files
-        List<FileMetaDto> files = fileMetaRepository.findByProjectId(dto.getId()).stream()
-                .map(FileMetaMapper::toDto).collect(Collectors.toList());
-        dto.setCompanyFiles(files);
+        // ✅ FIX: Only get files for THIS specific project
+        if (dto.getId() != null) {
+            List<FileMetaDto> files = fileMetaRepository.findByProjectId(dto.getId()).stream()
+                    .map(FileMetaMapper::toDto)
+                    .collect(Collectors.toList());
+            dto.setCompanyFiles(files);
+        } else {
+            dto.setCompanyFiles(new ArrayList<>());
+        }
 
         return dto;
     }

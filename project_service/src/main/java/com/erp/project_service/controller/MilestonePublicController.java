@@ -1,6 +1,7 @@
 package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.milestone.MilestoneDto;
+import com.erp.project_service.security.SecurityUtils;
 import com.erp.project_service.service.interfaces.MilestoneService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,8 @@ public class MilestonePublicController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping
     public ResponseEntity<List<MilestoneDto>> list(@PathVariable Long projectId) {
-        return ResponseEntity.ok(svc.listByProject(projectId));
+        String requesterId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.listByProject(projectId, requesterId));
     }
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")

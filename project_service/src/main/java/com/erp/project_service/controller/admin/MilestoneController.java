@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/admin/projects/{projectId}/milestones")
+@RequestMapping("/api/projects/{projectId}/milestones")
 @RequiredArgsConstructor
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class MilestoneController {
@@ -27,7 +27,7 @@ public class MilestoneController {
 
     @GetMapping
     public ResponseEntity<List<MilestoneDto>> list(@PathVariable Long projectId) {
-        return ResponseEntity.ok(svc.listByProject(projectId));
+        return ResponseEntity.ok(svc.listByProjects(projectId));
     }
 
     @GetMapping("/{id}")

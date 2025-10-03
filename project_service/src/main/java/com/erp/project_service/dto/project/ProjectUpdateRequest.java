@@ -15,7 +15,7 @@ public class ProjectUpdateRequest {
     private Boolean noDeadline;
     private String category;
     private Long departmentId;
-    private Long clientId;
+    private String clientId;
     private String summary;
     private Boolean tasksNeedAdminApproval;
     private String currency;

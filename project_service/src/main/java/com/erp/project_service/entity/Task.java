@@ -2,10 +2,12 @@ package com.erp.project_service.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jdk.jfr.Category;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -27,8 +29,9 @@ public class Task extends BaseAuditable {
     @NotBlank
     private String title;
 
-    @Column(name = "category")
-    private String category; // or reference TaskCategory
+    @ManyToOne
+    @JoinColumn(name = "category_id_id")
+    private TaskCategory categoryId; // or reference TaskCategory
 
     @Column(name = "project_id", nullable = false)
     private Long projectId;
@@ -43,8 +46,11 @@ public class Task extends BaseAuditable {
     private boolean noDueDate = false;
 
     // status stored as reference to TaskStage id (status_id)
-    @Column(name = "status_id")
-    private Long statusId;
+//    @Column(name = "status_id")
+//    private Long statusId;
+    @ManyToOne
+    @JoinColumn(name = "task_stage_id")
+    private TaskStage taskStage;
 
     // assigned employee ids
     @ElementCollection(fetch = FetchType.EAGER)
@@ -98,4 +104,14 @@ public class Task extends BaseAuditable {
 
     @UpdateTimestamp
     private LocalDateTime updatedDate;
+
+    @Column(name="approved_by_admin")
+    private Boolean approvedByAdmin = false;
+
+    @Column(name="approved_at")
+    private Instant approvedAt;
+
+    @Column(name="approved_by")
+    private String approvedBy; // admin employeeId
+
 }

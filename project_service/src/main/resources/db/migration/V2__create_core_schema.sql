@@ -35,7 +35,6 @@ CREATE TABLE IF NOT EXISTS tasks (
                        start_date date,
                        due_date date,
                        no_due_date boolean DEFAULT false,
-                       status_id bigint,
                        status_enum varchar(100),
                        assigned_employees text,
                        description text,
@@ -80,7 +79,7 @@ CREATE TABLE IF NOT EXISTS recurring_tasks (
 );
 
 -- milestones
-CREATE TABLE IF NOT EXISTS project_milestone (
+CREATE TABLE IF NOT EXISTS project_milestones (
                                    id BIGSERIAL PRIMARY KEY,
                                    project_id bigint,
                                    title varchar(500),
@@ -94,7 +93,7 @@ CREATE TABLE IF NOT EXISTS project_milestone (
 );
 
 -- labels
-CREATE TABLE IF NOT EXISTS label (
+CREATE TABLE IF NOT EXISTS labels (
                        id BIGSERIAL PRIMARY KEY,
                        name varchar(255),
                        color_code varchar(50),
@@ -105,7 +104,7 @@ CREATE TABLE IF NOT EXISTS label (
 );
 
 -- task_stages
-CREATE TABLE IF NOT EXISTS task_stage (
+CREATE TABLE IF NOT EXISTS task_stages (
                             id BIGSERIAL PRIMARY KEY,
                             name varchar(255),
                             position integer,
@@ -135,7 +134,7 @@ CREATE TABLE IF NOT EXISTS subtask (
 );
 
 -- task_note & project_note
-CREATE TABLE IF NOT EXISTS task_note (
+CREATE TABLE IF NOT EXISTS task_notes (
                            id BIGSERIAL PRIMARY KEY,
                            task_id bigint,
                            title varchar(255),
@@ -146,7 +145,7 @@ CREATE TABLE IF NOT EXISTS task_note (
                            created_at timestamptz DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS project_note (
+CREATE TABLE IF NOT EXISTS project_notes (
                               id BIGSERIAL PRIMARY KEY,
                               project_id bigint,
                               title varchar(255),
@@ -158,7 +157,7 @@ CREATE TABLE IF NOT EXISTS project_note (
 );
 
 -- time logs
-CREATE TABLE IF NOT EXISTS time_log (
+CREATE TABLE IF NOT EXISTS time_logs (
                           id BIGSERIAL PRIMARY KEY,
                           project_id bigint,
                           task_id bigint,
@@ -174,7 +173,7 @@ CREATE TABLE IF NOT EXISTS time_log (
 );
 
 -- weekly time log
-CREATE TABLE IF NOT EXISTS weekly_time_log (
+CREATE TABLE IF NOT EXISTS weekly_time_logs (
                                  id BIGSERIAL PRIMARY KEY,
                                  employee_id varchar(100),
                                  project_id bigint,

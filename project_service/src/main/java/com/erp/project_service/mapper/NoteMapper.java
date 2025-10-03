@@ -1,22 +1,49 @@
 package com.erp.project_service.mapper;
 
 import com.erp.project_service.dto.note.TaskNoteDto;
+import com.erp.project_service.entity.ProjectNote;
 import com.erp.project_service.entity.TaskNote;
 
-public final class NoteMapper {
-    private NoteMapper() {}
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
-    public static TaskNoteDto toDto(TaskNote e) {
-        if (e == null) return null;
-        TaskNoteDto d = new TaskNoteDto();
-        d.setId(e.getId());
-        d.setTaskId(e.getTaskId());
-        d.setTitle(e.getTitle());
-        d.setContent(e.getContent());
-        d.setIsPublic(e.getIsPublic());
-        d.setOwnerEmployeeId(e.getOwnerEmployeeId());
-        d.setCreatedBy(e.getCreatedBy());
-        d.setCreatedAt(e.getCreatedAt());
-        return d;
+public class NoteMapper {
+
+    public static TaskNoteDto toDto(TaskNote note) {
+        if (note == null) return null;
+
+        TaskNoteDto dto = new TaskNoteDto();
+        dto.setId(note.getId());
+        dto.setTaskId(note.getTaskId());
+        dto.setTitle(note.getTitle());
+        dto.setContent(note.getContent());
+        dto.setIsPublic(note.getIsPublic());
+        dto.setOwnerEmployeeId(note.getOwnerEmployeeId());
+        dto.setCreatedBy(note.getCreatedBy());
+
+        if (note.getCreatedDate() != null) {
+            dto.setCreatedAt(note.getCreatedDate().atZone(ZoneId.systemDefault()).toInstant());
+        }
+
+        return dto;
+    }
+
+    public static TaskNoteDto toDto(ProjectNote note) {
+        if (note == null) return null;
+
+        TaskNoteDto dto = new TaskNoteDto();
+        dto.setId(note.getId());
+        dto.setTitle(note.getTitle());
+        dto.setContent(note.getContent());
+        dto.setIsPublic(note.getIsPublic());
+        dto.setOwnerEmployeeId(note.getOwnerEmployeeId());
+        dto.setCreatedBy(note.getCreatedBy());
+
+        if (note.getCreatedDate() != null) {
+            dto.setCreatedAt(note.getCreatedDate().atZone(ZoneId.systemDefault()).toInstant());
+        }
+
+        return dto;
     }
 }

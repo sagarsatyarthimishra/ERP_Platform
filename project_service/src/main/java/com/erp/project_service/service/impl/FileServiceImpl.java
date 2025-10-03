@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -122,6 +123,8 @@ public class FileServiceImpl implements FileService {
         return FileMetaMapper.toDto(saved);
     }
 
+
+
     // ---------- Upload Task File ----------
     @Override
     @Transactional
@@ -140,7 +143,10 @@ public class FileServiceImpl implements FileService {
                 project.getId(), taskId, Instant.now().toEpochMilli(), UUID.randomUUID().toString().substring(0,8), safeFilename);
 
         String bucket = defaultBucket;
-        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + urlEncode(path);
+
+        // ✅ FIX: Remove URL encoding from upload URL
+        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + path;
+
         HttpHeaders headers = supabaseHeaders();
         headers.setContentType(MediaType.parseMediaType(file.getContentType() == null ? "application/octet-stream" : file.getContentType()));
         byte[] body;
@@ -159,6 +165,7 @@ public class FileServiceImpl implements FileService {
             }
         }
 
+        // ✅ FIX: Use URL encoding ONLY for public URL
         String publicUrl = supabaseUrl + publicBase + "/" + bucket + "/" + urlEncode(path);
 
         FileMeta fm = FileMeta.builder()
@@ -166,7 +173,7 @@ public class FileServiceImpl implements FileService {
                 .projectId(project.getId())
                 .filename(safeFilename)
                 .bucket(bucket)
-                .path(path)
+                .path(path)  // Store raw path
                 .url(publicUrl)
                 .mimeType(file.getContentType())
                 .size(file.getSize())
@@ -190,11 +197,11 @@ public class FileServiceImpl implements FileService {
     }
 
     // ---------- Delete ----------
-    // ---------- Delete ----------
     @Override
     @Transactional
     public void deleteFile(Long fileId, String actor) {
         FileMeta f = repo.findById(fileId).orElseThrow(() -> new NotFoundException("File not found"));
+
         // RBAC: admin or uploader or project assigned
         boolean isAdmin = com.erp.project_service.security.SecurityUtils.isAdmin();
         if (!isAdmin && !actor.equals(f.getUploadedBy())) {
@@ -205,52 +212,63 @@ public class FileServiceImpl implements FileService {
             }
         }
 
-        // Delete record
-        repo.deleteById(fileId);
-        activityService.record(f.getProjectId(), actor, "FILE_DELETED", f.getFilename());
+        // ✅ FIX: Store file info before deletion
+        String bucket = f.getBucket();
+        String path = f.getPath();
+        String filename = f.getFilename();
 
-        // ✅ FIX: Use raw path for delete URL
-        String deleteUrl = supabaseUrl + "/storage/v1/object/" + f.getBucket() + "/" + f.getPath();
+        // ✅ FIX: Delete record first
+        repo.deleteById(fileId);
+        System.out.println("Deleted file record: " + fileId + " - " + filename);
+
+        // Record activity if project exists
+        if (f.getProjectId() != null) {
+            activityService.record(f.getProjectId(), actor, "FILE_DELETED", filename);
+        }
+
+        // ✅ FIX: Delete from Supabase storage with better error handling
+        String deleteUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + path;
         HttpEntity<Void> req = new HttpEntity<>(supabaseHeaders());
         try {
             ResponseEntity<String> resp = rest.exchange(deleteUrl, HttpMethod.DELETE, req, String.class);
-            // ignore failure to delete (but log in real app)
+            if (resp.getStatusCode().is2xxSuccessful()) {
+                System.out.println("Successfully deleted file from Supabase: " + path);
+            } else {
+                System.err.println("Failed to delete from Supabase: " + resp.getStatusCode() + " - " + resp.getBody());
+            }
         } catch (Exception ex) {
-            // swallow, log
+            System.err.println("Exception deleting from Supabase: " + ex.getMessage());
+            // Don't rethrow - file record is already deleted
         }
     }
 
+    // ---------- Download ----------
+    // ---------- Download ----------
     // ---------- Download ----------
     @Override
     public byte[] downloadFile(Long fileId) {
         FileMeta f = repo.findById(fileId).orElseThrow(() -> new NotFoundException("File not found"));
 
-        // Try public URL first
-        String publicUrl = f.getUrl();
-        try {
-            ResponseEntity<byte[]> resp = rest.exchange(publicUrl, HttpMethod.GET, new HttpEntity<>(new HttpHeaders()), byte[].class);
-            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) return resp.getBody();
-        } catch (Exception ignored) {}
+        String downloadUrl = supabaseUrl + "/storage/v1/object/" + f.getBucket() + "/" + f.getPath();
 
-        // If not public or access denied → create signed URL via Supabase storage API
-        // Use REST endpoint: POST /storage/v1/object/sign/{bucket} with JSON { "path": "...", "expiresIn": 60 }
-        String signUrl = supabaseUrl + "/storage/v1/object/sign/" + f.getBucket();
-        HttpHeaders headers = supabaseHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        String body = String.format("{\"path\":\"%s\", \"expiresIn\": %d}", f.getPath(), 60);
-        HttpEntity<String> signReq = new HttpEntity<>(body, headers);
         try {
-            ResponseEntity<java.util.Map> resp = rest.postForEntity(signUrl, signReq, java.util.Map.class);
-            if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null && resp.getBody().get("signedURL") != null) {
-                String signedUrl = resp.getBody().get("signedURL").toString();
-                ResponseEntity<byte[]> fileResp = rest.exchange(signedUrl, HttpMethod.GET, new HttpEntity<>(new HttpHeaders()), byte[].class);
-                if (fileResp.getStatusCode().is2xxSuccessful() && fileResp.getBody() != null) return fileResp.getBody();
+            HttpHeaders headers = supabaseHeaders();
+            // Do not set Content-Type on a GET; optionally set Accept if you want
+            headers.setAccept(List.of(MediaType.ALL));
+
+            HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
+            ResponseEntity<byte[]> response = rest.exchange(
+                    downloadUrl, HttpMethod.GET, requestEntity, byte[].class
+            );
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                return response.getBody();
             }
-        } catch (Exception ex) {
-            throw new RuntimeException("Failed to download file: " + ex.getMessage(), ex);
+            throw new RuntimeException("Download failed: " + response.getStatusCode());
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to download file: " + e.getMessage(), e);
         }
-
-        throw new NotFoundException("Failed to download file");
     }
 
     // ---------- Helpers ----------

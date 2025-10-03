@@ -28,6 +28,12 @@ public class NoteServiceImpl implements NoteService {
     @Override
     @Transactional
     public TaskNoteDto createTaskNote(TaskNoteCreateRequest req, String createdBy) {
+        System.out.println("=== CREATING TASK NOTE ===");
+        System.out.println("Task ID: " + req.getTaskId());
+        System.out.println("Title: " + req.getTitle());
+        System.out.println("Content: " + req.getContent());
+        System.out.println("Created By: " + createdBy);
+
         TaskNote n = TaskNote.builder()
                 .taskId(req.getTaskId())
                 .title(req.getTitle())
@@ -36,34 +42,62 @@ public class NoteServiceImpl implements NoteService {
                 .ownerEmployeeId(createdBy)
                 .createdBy(createdBy)
                 .build();
+
         TaskNote saved = taskNoteRepo.save(n);
+        System.out.println("✓ Task Note Saved with ID: " + saved.getId());
+
         activityService.record(null, createdBy, "TASK_NOTE_CREATED", String.valueOf(saved.getId()));
         return NoteMapper.toDto(saved);
     }
 
     @Override
     public List<TaskNoteDto> listTaskNotes(Long taskId, String requesterId) {
-        // return public notes + private notes owned by requester + admin sees all
+        System.out.println("=== LISTING TASK NOTES ===");
+        System.out.println("Task ID: " + taskId);
+        System.out.println("Requester: " + requesterId);
+
         boolean isAdmin = com.erp.project_service.security.SecurityUtils.isAdmin();
         List<TaskNote> all = taskNoteRepo.findByTaskId(taskId);
-        return all.stream()
-                .filter(n -> n.getIsPublic() || isAdmin || requesterId.equals(n.getOwnerEmployeeId()))
+
+        System.out.println("Found " + all.size() + " notes total");
+        System.out.println("Is Admin: " + isAdmin);
+
+        List<TaskNoteDto> result = all.stream()
+                .filter(n -> {
+                    boolean hasAccess = n.getIsPublic() || isAdmin || requesterId.equals(n.getOwnerEmployeeId());
+                    System.out.println("Note " + n.getId() + " - Public: " + n.getIsPublic() + ", Access: " + hasAccess);
+                    return hasAccess;
+                })
                 .map(NoteMapper::toDto)
                 .collect(Collectors.toList());
+
+        System.out.println("Returning " + result.size() + " notes");
+        return result;
     }
 
     @Override
     @Transactional
     public void deleteTaskNote(Long noteId, String actor) {
+        System.out.println("=== DELETING TASK NOTE ===");
+        System.out.println("Note ID: " + noteId);
+        System.out.println("Actor: " + actor);
+
         TaskNote n = taskNoteRepo.findById(noteId).orElseThrow(() -> new NotFoundException("Note not found"));
         taskNoteRepo.deleteById(noteId);
+        System.out.println("✓ Task Note Deleted: " + noteId);
+
         activityService.record(null, actor, "TASK_NOTE_DELETED", String.valueOf(noteId));
     }
 
-    // Project notes reuse the same DTOs for simplicity
     @Override
     @Transactional
     public TaskNoteDto createProjectNote(Long projectId, TaskNoteCreateRequest req, String createdBy) {
+        System.out.println("=== CREATING PROJECT NOTE ===");
+        System.out.println("Project ID: " + projectId);
+        System.out.println("Title: " + req.getTitle());
+        System.out.println("Content: " + req.getContent());
+        System.out.println("Created By: " + createdBy);
+
         ProjectNote n = ProjectNote.builder()
                 .projectId(projectId)
                 .title(req.getTitle())
@@ -72,44 +106,50 @@ public class NoteServiceImpl implements NoteService {
                 .ownerEmployeeId(createdBy)
                 .createdBy(createdBy)
                 .build();
+
         ProjectNote saved = projectNoteRepo.save(n);
+        System.out.println("✓ Project Note Saved with ID: " + saved.getId());
+
         activityService.record(projectId, createdBy, "PROJECT_NOTE_CREATED", String.valueOf(saved.getId()));
-        // map to TaskNoteDto for reuse
-        TaskNoteDto out = new TaskNoteDto();
-        out.setId(saved.getId());
-        out.setTitle(saved.getTitle());
-        out.setContent(saved.getContent());
-        out.setIsPublic(saved.getIsPublic());
-        out.setOwnerEmployeeId(saved.getOwnerEmployeeId());
-        out.setCreatedAt(saved.getCreatedAt());
-        out.setCreatedBy(saved.getCreatedBy());
-        return out;
+        return NoteMapper.toDto(saved);
     }
 
     @Override
     public List<TaskNoteDto> listProjectNotes(Long projectId, String requesterId) {
+        System.out.println("=== LISTING PROJECT NOTES ===");
+        System.out.println("Project ID: " + projectId);
+        System.out.println("Requester: " + requesterId);
+
         boolean isAdmin = com.erp.project_service.security.SecurityUtils.isAdmin();
         List<ProjectNote> all = projectNoteRepo.findByProjectId(projectId);
-        return all.stream()
-                .filter(n -> n.getIsPublic() || isAdmin || requesterId.equals(n.getOwnerEmployeeId()))
-                .map(n -> {
-                    TaskNoteDto d = new TaskNoteDto();
-                    d.setId(n.getId());
-                    d.setTitle(n.getTitle());
-                    d.setContent(n.getContent());
-                    d.setIsPublic(n.getIsPublic());
-                    d.setOwnerEmployeeId(n.getOwnerEmployeeId());
-                    d.setCreatedAt(n.getCreatedAt());
-                    d.setCreatedBy(n.getCreatedBy());
-                    return d;
-                }).collect(Collectors.toList());
+
+        System.out.println("Found " + all.size() + " project notes total");
+        System.out.println("Is Admin: " + isAdmin);
+
+        List<TaskNoteDto> result = all.stream()
+                .filter(n -> {
+                    boolean hasAccess = n.getIsPublic() || isAdmin || requesterId.equals(n.getOwnerEmployeeId());
+                    System.out.println("Project Note " + n.getId() + " - Public: " + n.getIsPublic() + ", Access: " + hasAccess);
+                    return hasAccess;
+                })
+                .map(NoteMapper::toDto)
+                .collect(Collectors.toList());
+
+        System.out.println("Returning " + result.size() + " project notes");
+        return result;
     }
 
     @Override
     @Transactional
     public void deleteProjectNote(Long noteId, String actor) {
+        System.out.println("=== DELETING PROJECT NOTE ===");
+        System.out.println("Note ID: " + noteId);
+        System.out.println("Actor: " + actor);
+
         ProjectNote n = projectNoteRepo.findById(noteId).orElseThrow(() -> new NotFoundException("Note not found"));
         projectNoteRepo.deleteById(noteId);
+        System.out.println("✓ Project Note Deleted: " + noteId);
+
         activityService.record(n.getProjectId(), actor, "PROJECT_NOTE_DELETED", String.valueOf(noteId));
     }
 }

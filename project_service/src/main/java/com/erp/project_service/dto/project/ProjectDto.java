@@ -28,7 +28,7 @@ public class ProjectDto {
     private Boolean noDeadline;
     private String category;
     private Long departmentId;
-    private Long clientId;
+    private String clientId;
     private ClientMetaDto client; // filled by service
     private String summary;
     private Boolean tasksNeedAdminApproval;

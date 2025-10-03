@@ -1,8 +1,10 @@
 package com.erp.project_service.controller.admin;
 
+import com.erp.project_service.dto.EmployeeAssignmentRequest;
 import com.erp.project_service.dto.project.ProjectCreateRequest;
 import com.erp.project_service.dto.project.ProjectDto;
 import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.entity.Project;
 import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -29,13 +31,6 @@ public class AdminProjectController {
 
     private final ProjectService projectService;
 
-//    @PostMapping
-//    public ResponseEntity<ProjectDto> create(@RequestBody ProjectCreateRequest req) {
-//        String actor = SecurityUtils.getCurrentUserId();
-//        ProjectDto dto = projectService.createProject(req, actor);
-//        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
-//    }
-
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProjectDto> create(
             @RequestParam("shortCode") String shortCode,
@@ -45,7 +40,7 @@ public class AdminProjectController {
             @RequestParam("noDeadline") boolean noDeadline,
             @RequestParam("projectCategory") String projectCategory,
             @RequestParam("departmentId") Long departmentId,
-            @RequestParam("clientId") Long clientId,
+            @RequestParam("clientId") String clientId,
             @RequestParam("projectSummary") String projectSummary,
             @RequestParam("tasksNeedAdminApproval") boolean tasksNeedAdminApproval,
             @RequestParam("currency") String currency,
@@ -107,11 +102,60 @@ public class AdminProjectController {
         return ResponseEntity.ok(projectService.getProject(id, actor));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ProjectDto> update(@PathVariable Long id, @RequestBody ProjectUpdateRequest req) {
+    // For basic project updates (without file)
+// UPDATE PROJECT (WITH ALL FIELDS SUPPORT)
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProjectDto> update(
+            @PathVariable Long id,
+            @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "startDate", required = false) String startDate,
+            @RequestParam(value = "deadline", required = false) String deadline,
+            @RequestParam(value = "noDeadline", required = false) Boolean noDeadline,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "departmentId", required = false) Long departmentId,
+            @RequestParam(value = "clientId", required = false) String clientId,
+            @RequestParam(value = "summary", required = false) String summary,
+            @RequestParam(value = "tasksNeedAdminApproval", required = false) Boolean tasksNeedAdminApproval,
+            @RequestParam(value = "currency", required = false) String currency,
+            @RequestParam(value = "budget", required = false) BigDecimal budget,
+            @RequestParam(value = "hoursEstimate", required = false) Integer hoursEstimate,
+            @RequestParam(value = "allowManualTimeLogs", required = false) Boolean allowManualTimeLogs,
+            @RequestParam(value = "assignedEmployeeIds", required = false) String assignedEmployeeIds,
+            @RequestParam(value = "projectStatus", required = false) String projectStatus,
+            @RequestParam(value = "progressPercent", required = false) Integer progressPercent,
+            @RequestParam(value = "calculateProgressThroughTasks", required = false) Boolean calculateProgressThroughTasks,
+            @RequestParam(value = "companyFile", required = false) MultipartFile companyFile) {
+
         String actor = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(projectService.updateProject(id, req, actor));
+
+        ProjectUpdateRequest req = new ProjectUpdateRequest();
+
+        // Set all fields from request parameters
+        if (name != null) req.setName(name);
+        if (startDate != null) req.setStartDate(LocalDate.parse(startDate));
+        if (deadline != null) req.setDeadline(LocalDate.parse(deadline));
+        if (noDeadline != null) req.setNoDeadline(noDeadline);
+        if (category != null) req.setCategory(category);
+        if (departmentId != null) req.setDepartmentId(departmentId);
+        if (clientId != null) req.setClientId(clientId);
+        if (summary != null) req.setSummary(summary);
+        if (tasksNeedAdminApproval != null) req.setTasksNeedAdminApproval(tasksNeedAdminApproval);
+        if (currency != null) req.setCurrency(currency);
+        if (budget != null) req.setBudget(budget);
+        if (hoursEstimate != null) req.setHoursEstimate(hoursEstimate);
+        if (allowManualTimeLogs != null) req.setAllowManualTimeLogs(allowManualTimeLogs);
+        if (assignedEmployeeIds != null) {
+            req.setAssignedEmployeeIds(parseCommaSeparatedIds(assignedEmployeeIds));
+        }
+        if (projectStatus != null) req.setProjectStatus(projectStatus);
+        if (progressPercent != null) req.setProgressPercent(progressPercent);
+        if (calculateProgressThroughTasks != null) req.setCalculateProgressThroughTasks(calculateProgressThroughTasks);
+        if (companyFile != null) req.setCompanyFile(companyFile);
+
+        ProjectDto dto = projectService.updateProject(id, req, actor);
+        return ResponseEntity.ok(dto);
     }
+
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
@@ -121,9 +165,9 @@ public class AdminProjectController {
     }
 
     @PostMapping("/{id}/assign")
-    public ResponseEntity<?> addAssigned(@PathVariable Long id, @RequestBody List<String> employeeIds) {
+    public ResponseEntity<?> addAssigned(@PathVariable Long id, @RequestBody EmployeeAssignmentRequest request) {
         String actor = SecurityUtils.getCurrentUserId();
-        projectService.addAssignedEmployees(id, employeeIds, actor);
+        projectService.addAssignedEmployees(id, request.getEmployeeIds(), actor);
         return ResponseEntity.ok().build();
     }
 
@@ -153,5 +197,10 @@ public class AdminProjectController {
         // Admin listing all projects
         // For paging add params later
         return ResponseEntity.ok(projectService.listProjectsForEmployee(SecurityUtils.getCurrentUserId(), 0, 1000));
+    }
+
+    @GetMapping("/AllProject")
+    public ResponseEntity<List<Project>> listAllProject() {
+        return ResponseEntity.ok(projectService.getAll());
     }
 }

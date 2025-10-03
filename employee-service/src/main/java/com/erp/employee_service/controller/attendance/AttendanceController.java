@@ -2,6 +2,7 @@ package com.erp.employee_service.controller.attendance;
 
 import com.erp.employee_service.dto.attendance.*;
 import com.erp.employee_service.entity.Employee;
+import com.erp.employee_service.entity.attendance.Attendance;
 import com.erp.employee_service.exception.ResourceNotFoundException;
 import com.erp.employee_service.repository.AttendanceRepository;
 import com.erp.employee_service.repository.EmployeeRepository;
@@ -83,6 +84,15 @@ public class AttendanceController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    /*
+      It give all attendance
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/GetAllAttendance")
+    public ResponseEntity<List<AttendanceDTO>> getAllAttendance() {
+        return ResponseEntity.ok().body(attendanceService.getAllSavedAttendance());
     }
 
     /**

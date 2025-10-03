@@ -2,6 +2,7 @@ package com.erp.project_service.mapper;
 
 import com.erp.project_service.dto.milestone.MilestoneCreateRequest;
 import com.erp.project_service.dto.milestone.MilestoneDto;
+import com.erp.project_service.entity.MilestoneStatus;
 import com.erp.project_service.entity.ProjectMilestone;
 
 public final class MilestoneMapper {
@@ -12,7 +13,7 @@ public final class MilestoneMapper {
         ProjectMilestone m = ProjectMilestone.builder()
                 .title(r.getTitle())
                 .milestoneCost(r.getMilestoneCost())
-                .status(r.getStatus() == null ? com.erp.project_service.entity.MilestoneStatus.PLANNED : com.erp.project_service.entity.MilestoneStatus.valueOf(r.getStatus()))
+                .status(r.getStatus() == null ? MilestoneStatus.INCOMPLETE: com.erp.project_service.entity.MilestoneStatus.valueOf(r.getStatus()))
                 .summary(r.getSummary())
                 .startDate(r.getStartDate())
                 .endDate(r.getEndDate())

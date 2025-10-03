@@ -3,6 +3,8 @@ package com.erp.project_service.service.interfaces;
 import com.erp.project_service.dto.project.ProjectCreateRequest;
 import com.erp.project_service.dto.project.ProjectDto;
 import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.entity.Project;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -10,6 +12,10 @@ public interface ProjectService {
     ProjectDto createProject(ProjectCreateRequest req, String createdBy);
     ProjectDto getProject(Long id, String requesterId);
     ProjectDto updateProject(Long id, ProjectUpdateRequest req, String updatedBy);
+
+    @Transactional
+    List<Project> getAll();
+
     void deleteProject(Long id, String deletedBy);
     List<ProjectDto> listProjectsForEmployee(String employeeId, int page, int size);
     void addAssignedEmployees(Long projectId, List<String> employeeIds, String actor);

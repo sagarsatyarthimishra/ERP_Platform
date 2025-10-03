@@ -3,6 +3,7 @@ package com.erp.client_service.controller;
 import com.erp.client_service.dto.client.ClientRequestDto;
 import com.erp.client_service.dto.client.ClientResponseDto;
 
+import com.erp.client_service.entity.Client;
 import com.erp.client_service.repository.ClientRepository;
 import com.erp.client_service.service.client.ClientService;
 import com.erp.client_service.util.JwtUtil;
@@ -59,6 +60,20 @@ public class ClientController {
     public ClientResponseDto getClient(@PathVariable Long id) {
         return clientService.getClient(id);
     }
+
+    @GetMapping("/client/{clientId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ClientResponseDto getClientById(@PathVariable String clientId) {
+        Client client = clientRepository.findByClientId(clientId).orElseThrow(() -> new RuntimeException("Not found"));
+
+        // Convert Client entity to ClientMetaDto
+        return ClientResponseDto.builder()
+                .clientId(client.getClientId())
+                .name(client.getName())
+                .profilePictureUrl(client.getProfilePictureUrl()) // Adjust field name as per your entity
+                .build();
+    }
+
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ROLE_ADMIN')")
