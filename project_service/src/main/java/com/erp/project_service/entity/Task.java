@@ -16,7 +16,7 @@ import java.util.Set;
 @Entity
 @Table(name = "tasks", indexes = {
         @Index(name = "idx_task_project", columnList = "project_id"),
-        @Index(name = "idx_task_status", columnList = "status_id")
+        @Index(name = "idx_task_stage", columnList = "task_stage_id")
 })
 @Getter
 @Setter

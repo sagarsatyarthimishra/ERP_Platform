@@ -176,7 +176,6 @@ CREATE TABLE IF NOT EXISTS time_logs (
 CREATE TABLE IF NOT EXISTS weekly_time_logs (
                                  id BIGSERIAL PRIMARY KEY,
                                  employee_id varchar(100),
-                                 project_id bigint,
                                  task_id bigint,
                                  week_start_date date,
                                  day1_hours integer,
@@ -230,5 +229,4 @@ CREATE TABLE IF NOT EXISTS task_copy (
 -- simple indexes
 CREATE INDEX IF NOT EXISTS idx_project_id ON projects(id);
 CREATE INDEX IF NOT EXISTS idx_task_project ON tasks(project_id);
-CREATE INDEX IF NOT EXISTS idx_recurring_project ON recurring_tasks(project_id);
 CREATE INDEX IF NOT EXISTS idx_filemeta_project ON file_meta(project_id);

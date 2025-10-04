@@ -70,7 +70,7 @@ spring:
         - id: project-service
           uri: lb://project-service
           predicates:
-            - Path=/project/**,/admin/task/**,/tasks/**,/timesheet/**,/api/projects/**,/admin/task-stages/**,/admin/task-categories/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**
+            - Path=/project/**,/admin/task/**,/tasks/**,/timesheets/**,/api/projects/**,/admin/task-stages/**,/admin/task-categories/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**,/api/recurring-tasks/**
 eureka:
   client:
     service-url:

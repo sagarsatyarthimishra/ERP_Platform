@@ -20,6 +20,7 @@ import com.erp.project_service.repository.TimeLogRepository;
 import com.erp.project_service.service.interfaces.FileService;
 import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.service.interfaces.ProjectActivityService;
+import com.erp.project_service.service.notification.NotificationHelperService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,18 +42,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final TimeLogRepository timeLogRepository;
     private final ProjectMilestoneRepository projectMilestoneRepository;
     private final FileService fileService;
+    private final NotificationHelperService notificationHelper; // NEW
 
-//    @Override
-//    @Transactional
-//    public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
-//        Project p = ProjectMapper.toEntity(req);
-//        p.setCreatedBy(createdBy);
-//        p.setAddedBy(createdBy);
-//        Project saved = projectRepository.save(p);
-//        activityService.record(saved.getId(), createdBy, "PROJECT_CREATED", null);
-//        return enrich(ProjectMapper.toDto(saved));
-//    }
-@Override
+    @Override
 @Transactional
 public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
     // Create project first
@@ -64,6 +56,15 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
     // Handle file upload if present
     if (req.getCompanyFile() != null && !req.getCompanyFile().isEmpty()) {
         uploadCompanyFile(req.getCompanyFile(), saved.getId(), createdBy);
+    }
+
+    // NEW: Send notifications to assigned employees
+    if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+        notificationHelper.notifyProjectAssigned(createdBy,
+                new ArrayList<>(req.getAssignedEmployeeIds()),
+                req.getName(),
+                saved.getId()
+        );
     }
 
     activityService.record(saved.getId(), createdBy, "PROJECT_CREATED", null);
@@ -156,6 +157,11 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         Project p = projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException("Project not found"));
         p.getAssignedEmployeeIds().addAll(employeeIds);
         projectRepository.save(p);
+        // NEW: Send notifications to newly assigned employees
+        Project project = projectRepository.findById(projectId).orElse(null);
+        if (project != null) {
+            notificationHelper.notifyProjectAssigned(actor, employeeIds, project.getName(), projectId);
+        }
         activityService.record(projectId, actor, "PROJECT_ASSIGNED_EMPLOYEES_ADDED", String.join(",", employeeIds));
     }
 

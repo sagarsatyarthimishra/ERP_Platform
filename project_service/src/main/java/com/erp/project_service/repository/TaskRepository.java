@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,6 +59,10 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     Page<Task> findByProjectIdAndStatusId(@Param("projectId") Long projectId,
                                           @Param("statusId") Long statusId,
                                           Pageable pageable);
-    // FileMeta related queries (if needed)
-    // List<FileMeta> findByTaskId(Long taskId);
+
+    // ✅ FIXED: Check if employee is assigned to task using ElementCollection
+    @Query("SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Task t WHERE t.id = :taskId AND :employeeId MEMBER OF t.assignedEmployeeIds")
+    boolean isEmployeeAssignedToTask(@Param("employeeId") String employeeId, @Param("taskId") Long taskId);
+
+    boolean existsByProjectIdAndTitleAndStartDate(Long projectId, String title, LocalDate candidate);
 }

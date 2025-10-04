@@ -34,9 +34,18 @@ public final class TimeLogMapper {
         d.setEndDate(e.getEndDate());
         d.setEndTime(e.getEndTime());
         d.setMemo(e.getMemo());
-        d.setDurationMinutes(e.getDurationMinutes());
+
+        // Convert minutes to hours for durationHours
+        if (e.getDurationMinutes() != null) {
+            d.setDurationHours(e.getDurationMinutes() / 60);
+        } else {
+            d.setDurationHours(0L);
+        }
+
         d.setCreatedBy(e.getCreatedBy());
         d.setCreatedAt(e.getCreatedAt());
+
+        // Note: employees list will be set separately in service layer
         return d;
     }
 }

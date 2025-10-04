@@ -46,4 +46,19 @@ public class TimeLogController {
         String me = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(svc.listByEmployee(me));
     }
+
+    // NEW ENDPOINT: Only admin can see all timelogs
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @GetMapping
+    public ResponseEntity<List<TimeLogDto>> getAllTimeLogs() {
+        return ResponseEntity.ok(svc.listAll());
+    }
+
+    // NEW ENDPOINT: Get time logs by project (Admin or assigned employees only)
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/project/{projectId}")
+    public ResponseEntity<List<TimeLogDto>> getTimeLogsByProject(@PathVariable Long projectId) {
+        String actor = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.listByProject(projectId, actor));
+    }
 }

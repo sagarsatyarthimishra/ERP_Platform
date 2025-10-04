@@ -11,4 +11,7 @@ public interface TimeLogService {
     void delete(Long id, String actor);
     List<TimeLogDto> listByEmployee(String employeeId);
     Long sumDurationMinutesByProject(Long projectId);
+    List<TimeLogDto> listAll();
+
+    List<TimeLogDto> listByProject(Long projectId, String actor);
 }

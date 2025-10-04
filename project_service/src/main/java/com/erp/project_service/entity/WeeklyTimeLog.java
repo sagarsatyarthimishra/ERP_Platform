@@ -20,10 +20,6 @@ public class WeeklyTimeLog extends BaseAuditable {
     @Column(name = "employee_id", length = 50, nullable = false)
     private String employeeId;
 
-    // store project/task reference optionally
-    @Column(name = "project_id")
-    private Long projectId;
-
     @Column(name = "task_id")
     private Long taskId;
 

@@ -7,9 +7,7 @@ import java.time.LocalDate;
 
 @Data
 public class WeeklyTimeLogCreateRequest {
-    @NotNull
     private String employeeId;
-    private Long projectId;
     private Long taskId;
     @NotNull
     private LocalDate weekStartDate; // e.g., Monday

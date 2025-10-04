@@ -61,8 +61,9 @@ public class ClientController {
         return clientService.getClient(id);
     }
 
+
     @GetMapping("/client/{clientId}")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_EMPLOYEE')")
     public ClientResponseDto getClientById(@PathVariable String clientId) {
         Client client = clientRepository.findByClientId(clientId).orElseThrow(() -> new RuntimeException("Not found"));
 

@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/weekly-timesheets")
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class WeeklyTimeLogController {
     public ResponseEntity<WeeklyTimeLogDto> createOrUpdate(@RequestBody WeeklyTimeLogCreateRequest req) {
         String actor = SecurityUtils.getCurrentUserId();
         // if employee, ensure req.employeeId == actor or service will validate
+        req.setEmployeeId(actor);
         return ResponseEntity.status(201).body(svc.createOrUpdateWeekly(req, actor));
     }
 
@@ -29,5 +32,12 @@ public class WeeklyTimeLogController {
     public ResponseEntity<WeeklyTimeLogDto> myWeek(@RequestParam("weekStartDate") java.time.LocalDate weekStartDate) {
         String me = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(svc.getByEmployeeAndWeek(me, weekStartDate));
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/me/all")
+    public ResponseEntity<List<WeeklyTimeLogDto>> myWeekAll() {
+        String me = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.getByEmployeeAndWeekAll(me));
     }
 }

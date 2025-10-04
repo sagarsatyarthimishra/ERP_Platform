@@ -18,6 +18,7 @@ import com.erp.project_service.service.interfaces.FileService;
 import com.erp.project_service.service.interfaces.SubtaskService;
 import com.erp.project_service.service.interfaces.TaskService;
 import com.erp.project_service.service.interfaces.ProjectActivityService;
+import com.erp.project_service.service.notification.NotificationHelperService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -49,181 +50,7 @@ public class TaskServiceImpl implements TaskService {
     private final TaskStageRepository taskStageRepository;
     private final SubtaskService subtaskService; // ✅ ADD this dependency
     private final SubtaskRepository subtaskRepository; // ✅ ADD this dependency
-
-
-
-/*
-    @Override
-    @Transactional
-    public TaskDto create(Long projectId, TaskCreateRequest req, String createdBy) {
-        // basic request sanity
-        if (req == null) throw new BadRequestException("request body required");
-        if (req.getProjectId() == null) throw new BadRequestException("projectId required in request");
-        if (!projectId.equals(req.getProjectId())) throw new BadRequestException("projectId mismatch");
-
-        // ensure project exists
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new NotFoundException("Project not found"));
-
-        // map incoming DTO -> entity
-        Task t = TaskMapper.toEntity(req);
-        t.setCreatedBy(createdBy);
-
-        // Fetch and set complete category if provided
-        if (req.getCategoryId() != null && req.getCategoryId().getId() != null) {
-            TaskCategory category = taskCategoryRepository.findById(req.getCategoryId().getId())
-                    .orElseThrow(() -> new BadRequestException("Category not found: " + req.getCategoryId().getId()));
-            t.setCategoryId(category);
-        }
-
-        // Handle TaskStage from taskStageId
-        // ✅ FIX: Handle TaskStage from taskStageId - MOVE THIS LOGIC LOWER
-        TaskStage requestedTaskStage = null;
-        if (req.getTaskStageId() != null) {
-            requestedTaskStage = taskStageRepository.findById(req.getTaskStageId())
-                    .orElseThrow(() -> new BadRequestException("TaskStage not found: " + req.getTaskStageId()));
-        }
-
-        // ensure assignedEmployeeIds collection not null to avoid NPEs later
-        if (t.getAssignedEmployeeIds() == null) {
-            t.setAssignedEmployeeIds(new HashSet<>());
-        }
-
-        // determine initial status based on project rule and caller role
-        boolean isAdmin = SecurityUtils.isAdmin();
-
-        // If project requires admin approval for tasks and creator is not admin -> WAITING
-        if (project.isTasksNeedAdminApproval() && !isAdmin) {
-            t.setStatusEnum("WAITING");
-            // Also try to set WAITING TaskStage
-            try {
-                TaskStage waitingStage = taskStageRepository.findByName("WAITING")
-                        .orElse(null);
-                if (waitingStage != null) {
-                    t.setTaskStage(waitingStage);
-                }
-            } catch (Exception e) {
-                log.warn("Failed to set WAITING task stage: {}", e.getMessage());
-            }
-        } else {
-            // ✅ FIX: Use the requested TaskStage if provided, otherwise set default
-            if (requestedTaskStage != null) {
-                t.setTaskStage(requestedTaskStage);
-                // Also set statusEnum based on TaskStage name
-                if (requestedTaskStage.getName() != null) {
-                    t.setStatusEnum(requestedTaskStage.getName());
-                }
-            } else {
-                // if no task stage is provided, set default one
-                if (t.getStatusEnum() == null || t.getStatusEnum().isBlank()) {
-                    t.setStatusEnum("INCOMPLETE");
-                }
-                // Set default TaskStage if not already set
-                if (t.getTaskStage() == null) {
-                    try {
-                        TaskStage defaultStage = taskStageRepository.findFirstByOrderByIdAsc()
-                                .orElse(null);
-                        if (defaultStage != null) {
-                            t.setTaskStage(defaultStage);
-                        }
-                    } catch (Exception e) {
-                        log.warn("Failed to set default task stage: {}", e.getMessage());
-                    }
-                }
-            }
-        }
-        // ----- Additional validations -----
-
-        // 1) Milestone belongs to same project (if provided)
-        if (t.getMilestoneId() != null) {
-            ProjectMilestone milestone = milestoneRepository.findById(t.getMilestoneId())
-                    .orElseThrow(() -> new BadRequestException("Milestone not found: " + t.getMilestoneId()));
-            if (!projectId.equals(milestone.getProjectId())) {
-                throw new BadRequestException("Milestone does not belong to project");
-            }
-        }
-
-        // Set labels if provided in request
-        if (req.getLabelIds() != null && !req.getLabelIds().isEmpty()) {
-            try {
-                // Fetch labels from database
-                List<Label> labels = labelRepository.findAllById(req.getLabelIds());
-
-                // Verify all labels belong to the same project
-                List<Label> validLabels = labels.stream()
-                        .filter(label -> label.getProjectId() != null && label.getProjectId().equals(projectId))
-                        .collect(Collectors.toList());
-
-                // Set labels to task
-                t.setLabels(new HashSet<>(validLabels));
-
-                log.info("Set {} labels for task {}", validLabels.size(), t.getId());
-            } catch (Exception e) {
-                log.warn("Failed to set labels for task: {}", e.getMessage());
-            }
-        }
-
-        // 3) Dependent task: must exist and belong to same project and not be the same task
-        if (t.isDependent() && t.getDependentTaskId() != null) {
-            if (t.getDependentTaskId().equals(t.getId())) {
-                throw new BadRequestException("Task cannot depend on itself");
-            }
-            Task dependent = taskRepository.findById(t.getDependentTaskId())
-                    .orElseThrow(() -> new BadRequestException("Dependent task not found: " + t.getDependentTaskId()));
-            if (!projectId.equals(dependent.getProjectId())) {
-                throw new BadRequestException("Dependent task does not belong to same project");
-            }
-        }
-
-        // Check if assigned employees are actually assigned to the project
-        if (t.getAssignedEmployeeIds() != null && !t.getAssignedEmployeeIds().isEmpty()) {
-            List<String> notAssignedToProject = new ArrayList<>();
-            List<String> validEmployees = new ArrayList<>();
-
-            for (String empId : t.getAssignedEmployeeIds()) {
-                // Check if employee exists and is assigned to project
-                if (project.getAssignedEmployeeIds() != null && project.getAssignedEmployeeIds().contains(empId)) {
-                    validEmployees.add(empId);
-                } else {
-                    notAssignedToProject.add(empId);
-                }
-            }
-
-            // Only assign employees who are actually assigned to project
-            t.setAssignedEmployeeIds(new HashSet<>(validEmployees));
-
-            // Log warning for employees not assigned to project
-            if (!notAssignedToProject.isEmpty()) {
-                log.warn("Employees {} are not assigned to project {}. They were not assigned to the task.",
-                        notAssignedToProject, projectId);
-            }
-        }
-
-        // 5) Time estimate
-        if (req.getTimeEstimateMinutes() != null) {
-            t.setTimeEstimateMinutes(req.getTimeEstimateMinutes());
-        }
-
-        // Persist task
-        Task saved = taskRepository.save(t);
-
-        // Handle file upload if present
-        if (req.getTaskFile() != null && !req.getTaskFile().isEmpty()) {
-            try {
-                uploadFileInNewTransaction(saved.getId(), req.getTaskFile(), createdBy);
-            } catch (Exception e) {
-                log.error("Failed to upload task file for task: " + saved.getId() + ", but task was created successfully", e);
-            }
-        }
-
-        // Record activity
-        activityService.record(projectId, createdBy, "TASK_CREATED", String.valueOf(saved.getId()));
-
-        // Return enriched TaskDto
-        return enrichTaskDto(saved);
-    }
-
- */
+    private final NotificationHelperService notificationHelper; // NEW
 
 
     @Override
@@ -371,6 +198,15 @@ public class TaskServiceImpl implements TaskService {
             } catch (Exception e) {
                 log.error("Failed to upload task file for task: " + saved.getId(), e);
             }
+        }
+
+        // NEW: Send notifications to assigned employees
+        if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+            notificationHelper.notifyTaskCreated(createdBy,
+                    new ArrayList<>(req.getAssignedEmployeeIds()),
+                    req.getTitle(),
+                    saved.getId()
+            );
         }
 
         activityService.record(projectId, createdBy, "TASK_CREATED", String.valueOf(saved.getId()));
@@ -661,6 +497,15 @@ public class TaskServiceImpl implements TaskService {
             } catch (Exception e) {
                 log.error("Failed to upload task file for task: " + taskId, e);
             }
+        }
+
+        // NEW: Send notifications for task update
+        if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+            notificationHelper.notifyTaskUpdated(updatedBy,
+                    new ArrayList<>(req.getAssignedEmployeeIds()),
+                    req.getTitle(),
+                    saved.getId()
+            );
         }
 
         activityService.record(projectId, updatedBy, "TASK_UPDATED", String.valueOf(saved.getId()));

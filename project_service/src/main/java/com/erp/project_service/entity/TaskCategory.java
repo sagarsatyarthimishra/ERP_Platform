@@ -22,4 +22,8 @@ public class TaskCategory extends BaseAuditable {
 
     @CreationTimestamp
     private LocalDateTime createdDate;
+
+    public TaskCategory(Object o, String category) {
+        super();
+    }
 }
