@@ -4,12 +4,16 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "employee-service", path = "/api/notifications")
+@FeignClient(
+        name = "employee-service",
+        contextId = "notificationClient",  // Unique context ID
+        path = "/employee/notifications"
+)
 public interface NotificationClient {
 
-    @PostMapping("/send")
+    @PostMapping("/internal/send")
     void sendNotification(@RequestBody SendNotificationRequest request);
 
-    @PostMapping("/send-bulk")
+    @PostMapping("/internal/send-many")
     void sendBulkNotification(@RequestBody SendBulkNotificationRequest request);
 }

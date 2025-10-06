@@ -2,6 +2,7 @@ package com.erp.employee_service.controller;
 
 import com.erp.employee_service.dto.notification.*;
 import com.erp.employee_service.service.notification.NotificationService;
+import com.erp.employee_service.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +16,7 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService svc;
+    private final SecurityUtils securityUtils;
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
@@ -35,10 +37,26 @@ public class NotificationController {
         return ResponseEntity.ok().build();
     }
 
+
     @PostMapping("/send-many")
     @PreAuthorize("hasRole('ADMIN') or hasRole('HR')")
     public ResponseEntity<Void> sendMany(@RequestBody SendNotificationManyDto dto, java.security.Principal p) {
         svc.sendNotificationMany(p != null ? p.getName() : null, dto.getReceiverEmployeeIds(), dto.getTitle(), dto.getMessage(), dto.getType());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/internal/send-many")
+    public ResponseEntity<Void> sendManyInternal(@RequestBody SendNotificationManyDto dto) {
+        // Use SecurityUtils to get employee ID from authentication
+        String employeeId = securityUtils.getCurrentEmployeeId();
+        svc.sendNotificationMany(employeeId, dto.getReceiverEmployeeIds(), dto.getTitle(), dto.getMessage(), dto.getType());
+        return ResponseEntity.ok().build();
+    }
+
+
+    @PostMapping("/internal/send")
+    public ResponseEntity<Void> sends(@RequestBody SendNotificationDto dto, java.security.Principal p) {
+        svc.sendNotification(p != null ? p.getName() : null, dto);
         return ResponseEntity.ok().build();
     }
 
@@ -79,4 +97,5 @@ public class NotificationController {
         // assume NotificationServiceImpl has an admin delete method or repository is injected into controller (not ideal)
         throw new UnsupportedOperationException("Use service admin delete if implemented");
     }
+
 }

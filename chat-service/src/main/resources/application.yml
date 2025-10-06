@@ -1,0 +1,60 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: chat-service
+  datasource:
+    url: ${DB_URL_CHAT}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        ddl-auto: update
+        format_sql: true
+    show-sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+# Eureka / Service Discovery
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: false
+
+# Employee service (Feign)
+employee:
+  service:
+    url: http://employee-service:8083
+
+# Supabase (S3-compatible) storage config
+project:
+  supabase:
+    url: ${SUPABASE_URL}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
+    bucket: ${SUPABASE_BUCKET}
+
+# Application custom props
+chat:
+  attachments:
+    presign-ttl-seconds: 300
+    temp-dir: ./tmp-attachments
+
+logging:
+  level:
+    root: INFO
+    com.erp: DEBUG
+
+jwt:
+  secret: ${JWT_SECRET}
+
+internal:
+  api:
+    key: ${INTERNAL_API_KEY}

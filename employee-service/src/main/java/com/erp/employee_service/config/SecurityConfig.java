@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // ---- PUBLIC first (ORDER MATTERS) ----
                         .requestMatchers("/employee/meta/**", "/employee/exists/**").permitAll()
+                        .requestMatchers("/employee/notifications/internal/**").permitAll()
 
                         // ---- Authenticated (role rules via @PreAuthorize in controllers) ----
                         .requestMatchers("/employee/me").authenticated()

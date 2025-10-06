@@ -56,7 +56,8 @@ public class TimeLogServiceImpl implements TimeLogService {
         computeDuration(t);
         TimeLog saved = repo.save(t);
 
-        notificationHelper.notifyTimeLogCreated(actor, req.getEmployeeId(), "Project");
+        // NEW: Send custom time log notification
+        sendTimeLogNotification(actor, req.getEmployeeId(), req.getProjectId(), saved.getDurationMinutes(), "CREATED");
 
         activityService.record(t.getProjectId(), actor, "TIMELOG_CREATED", String.valueOf(saved.getId()));
 
@@ -104,6 +105,10 @@ public class TimeLogServiceImpl implements TimeLogService {
         t.setUpdatedBy(actor);
         computeDuration(t);
         TimeLog saved = repo.save(t);
+
+        // NEW: Send time log update notification
+        sendTimeLogNotification(actor, t.getEmployeeId(), t.getProjectId(), saved.getDurationMinutes(), "UPDATED");
+
         activityService.record(t.getProjectId(), actor, "TIMELOG_UPDATED", String.valueOf(saved.getId()));
 
         // Convert to DTO with employee details
@@ -121,8 +126,58 @@ public class TimeLogServiceImpl implements TimeLogService {
         }
 
         repo.deleteById(id);
+
+        // NEW: Send time log deletion notification
+        sendTimeLogNotification(actor, t.getEmployeeId(), t.getProjectId(), t.getDurationMinutes(), "DELETED");
+
         activityService.record(t.getProjectId(), actor, "TIMELOG_DELETED", String.valueOf(id));
     }
+
+
+    //Notifiction helper
+    // NEW METHOD: Send time log notification
+    private void sendTimeLogNotification(String actor, String employeeId, Long projectId, Long durationMinutes, String action) {
+        try {
+            String title = "";
+            String message = "";
+            Long durationHours = durationMinutes != null ? durationMinutes / 60 : 0;
+
+            if ("CREATED".equals(action)) {
+                title = "⏱️ Time Log Created";
+                message = String.format(
+                        "Time log has been successfully created. " +
+                                "Project ID: %d | Duration: %d hours (%d minutes). " +
+                                "The entry has been recorded in your timesheet.",
+                        projectId, durationHours, durationMinutes
+                );
+            } else if ("UPDATED".equals(action)) {
+                title = "✏️ Time Log Updated";
+                message = String.format(
+                        "Your time log has been updated. " +
+                                "Project ID: %d | Duration: %d hours (%d minutes). " +
+                                "Changes have been saved successfully.",
+                        projectId, durationHours, durationMinutes
+                );
+            } else if ("DELETED".equals(action)) {
+                title = "🗑️ Time Log Deleted";
+                message = String.format(
+                        "Time log has been deleted. " +
+                                "Project ID: %d | Duration: %d hours (%d minutes). " +
+                                "The entry has been removed from your timesheet.",
+                        projectId, durationHours, durationMinutes
+                );
+            }
+
+            notificationHelper.sendNotification(actor, employeeId, title, message, "TIME_LOG");
+
+            log.info("Time log {} notification sent to {}", action, employeeId);
+
+        } catch (Exception e) {
+            log.error("Failed to send time log {} notification: {}", action, e.getMessage());
+        }
+    }
+
+
 
     @Override
     public List<TimeLogDto> listByEmployee(String employeeId) {

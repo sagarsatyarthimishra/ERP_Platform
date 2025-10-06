@@ -4,7 +4,6 @@ import lombok.Data;
 
 @Data
 public class SendNotificationRequest {
-    private String senderEmployeeId;
     private String receiverEmployeeId;
     private String title;
     private String message;

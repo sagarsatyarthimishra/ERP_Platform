@@ -6,7 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 // assumes employee-service registered in Eureka as "employee-service"
-@FeignClient(name = "employee-service", path = "/employee")
+@FeignClient(
+        name = "employee-service",
+        contextId = "employeeDataClient",  // Unique context ID
+        path = "/employee"
+)
 public interface EmployeeClient {
 
     @GetMapping("/meta/{employeeId}")

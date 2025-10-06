@@ -71,6 +71,10 @@ spring:
           uri: lb://project-service
           predicates:
             - Path=/project/**,/admin/task/**,/tasks/**,/timesheets/**,/api/projects/**,/admin/task-stages/**,/admin/task-categories/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**,/api/recurring-tasks/**
+        - id: chat-service
+          uri: lb://chat-service
+          predicates:
+            - Path=/api/chat/**,/scenario-guide/**,/websocket-read-demo/**,/websocket-online-demo/**,/websocket-typing-demo/**,/ws-chat/**
 eureka:
   client:
     service-url:

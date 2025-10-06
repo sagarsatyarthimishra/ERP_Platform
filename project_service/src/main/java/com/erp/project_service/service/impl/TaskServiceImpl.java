@@ -31,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -200,13 +201,9 @@ public class TaskServiceImpl implements TaskService {
             }
         }
 
-        // NEW: Send notifications to assigned employees
+        // NEW: Send custom notifications to assigned employees
         if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
-            notificationHelper.notifyTaskCreated(createdBy,
-                    new ArrayList<>(req.getAssignedEmployeeIds()),
-                    req.getTitle(),
-                    saved.getId()
-            );
+            sendTaskAssignmentNotifications(createdBy, req.getAssignedEmployeeIds(), req.getTitle(), saved.getId(), projectId, "CREATED");
         }
 
         activityService.record(projectId, createdBy, "TASK_CREATED", String.valueOf(saved.getId()));
@@ -499,13 +496,9 @@ public class TaskServiceImpl implements TaskService {
             }
         }
 
-        // NEW: Send notifications for task update
+        // NEW: Send custom notifications for task update
         if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
-            notificationHelper.notifyTaskUpdated(updatedBy,
-                    new ArrayList<>(req.getAssignedEmployeeIds()),
-                    req.getTitle(),
-                    saved.getId()
-            );
+            sendTaskAssignmentNotifications(updatedBy, req.getAssignedEmployeeIds(), req.getTitle(), saved.getId(), projectId, "UPDATED");
         }
 
         activityService.record(projectId, updatedBy, "TASK_UPDATED", String.valueOf(saved.getId()));
@@ -655,6 +648,10 @@ public class TaskServiceImpl implements TaskService {
         t.setTaskStage(taskStage);
 
         Task saved = taskRepository.save(t);
+
+        // NEW: Send status change notification
+        sendTaskStatusChangeNotification(actor, t.getAssignedEmployeeIds(), t.getTitle(), taskStage.getName(), taskId);
+
         activityService.record(projectId, actor, "TASK_STATUS_CHANGED", taskStageId.toString());
         return TaskMapper.toDto(saved);
     }
@@ -706,9 +703,88 @@ public class TaskServiceImpl implements TaskService {
         }
 
         Task saved = taskRepository.save(t);
+
+        // NEW: Send task approval notification
+        sendTaskApprovalNotification(approver, t.getAssignedEmployeeIds(), t.getTitle(), taskId);
+
         activityService.record(projectId, approver, "TASK_APPROVED", String.valueOf(taskId));
         return TaskMapper.toDto(saved);
     }
+
+
+    //Notification Helper
+    // NEW METHOD: Send task assignment notifications
+    private void sendTaskAssignmentNotifications(String actor, Set<String> assignedEmployeeIds, String taskTitle, Long taskId, Long projectId, String action) {
+        try {
+            String title = "";
+            String message = "";
+
+            if ("CREATED".equals(action)) {
+                title = "🎯 New Task Assigned";
+                message = String.format(
+                        "You have been assigned a new task: '%s'. " +
+                                "Task ID: %d | Project ID: %d. " +
+                                "Please review the task details and start working on it.",
+                        taskTitle, taskId, projectId
+                );
+            } else if ("UPDATED".equals(action)) {
+                title = "📝 Task Updated";
+                message = String.format(
+                        "Task '%s' has been updated. " +
+                                "Task ID: %d | Project ID: %d. " +
+                                "Please check the updated details.",
+                        taskTitle, taskId, projectId
+                );
+            }
+
+            notificationHelper.sendBulkNotification(actor, new ArrayList<>(assignedEmployeeIds), title, message, "TASK_ASSIGNMENT");
+
+            log.info("Task {} notifications sent to {} employees for task: {}", action, assignedEmployeeIds.size(), taskId);
+
+        } catch (Exception e) {
+            log.error("Failed to send task {} notifications: {}", action, e.getMessage());
+        }
+    }
+
+    // NEW METHOD: Send task status change notification
+    private void sendTaskStatusChangeNotification(String actor, Set<String> assignedEmployeeIds, String taskTitle, String newStatus, Long taskId) {
+        try {
+            String title = "🔄 Task Status Updated";
+            String message = String.format(
+                    "Task '%s' status has been changed to: %s. " +
+                            "Task ID: %d. " +
+                            "Current status reflects the latest progress.",
+                    taskTitle, newStatus, taskId
+            );
+
+            notificationHelper.sendBulkNotification(actor, new ArrayList<>(assignedEmployeeIds), title, message, "TASK_STATUS_CHANGE");
+
+            log.info("Task status change notification sent for task: {}", taskId);
+
+        } catch (Exception e) {
+            log.error("Failed to send task status change notification: {}", e.getMessage());
+        }
+    }
+    // NEW METHOD: Send task approval notification
+    private void sendTaskApprovalNotification(String approver, Set<String> assignedEmployeeIds, String taskTitle, Long taskId) {
+        try {
+            String title = "✅ Task Approved";
+            String message = String.format(
+                    "Your task '%s' has been approved by admin. " +
+                            "Task ID: %d. " +
+                            "You can now start working on this task.",
+                    taskTitle, taskId
+            );
+
+            notificationHelper.sendBulkNotification(approver, new ArrayList<>(assignedEmployeeIds), title, message, "TASK_APPROVAL");
+
+            log.info("Task approval notification sent for task: {}", taskId);
+
+        } catch (Exception e) {
+            log.error("Failed to send task approval notification: {}", e.getMessage());
+        }
+    }
+
 
     @Override
     public List<TaskDto> getAll() {

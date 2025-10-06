@@ -22,16 +22,19 @@ import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.service.interfaces.ProjectActivityService;
 import com.erp.project_service.service.notification.NotificationHelperService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProjectServiceImpl implements ProjectService {
 
     private final ProjectRepository projectRepository;
@@ -43,10 +46,9 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectMilestoneRepository projectMilestoneRepository;
     private final FileService fileService;
     private final NotificationHelperService notificationHelper; // NEW
-
     @Override
-@Transactional
-public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
+    @Transactional
+    public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
     // Create project first
     Project p = ProjectMapper.toEntity(req);
     p.setCreatedBy(createdBy);
@@ -58,14 +60,10 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         uploadCompanyFile(req.getCompanyFile(), saved.getId(), createdBy);
     }
 
-    // NEW: Send notifications to assigned employees
-    if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
-        notificationHelper.notifyProjectAssigned(createdBy,
-                new ArrayList<>(req.getAssignedEmployeeIds()),
-                req.getName(),
-                saved.getId()
-        );
-    }
+        // NEW: Send custom project creation notifications
+        if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+            sendProjectAssignmentNotifications(createdBy, (List<String>) req.getAssignedEmployeeIds(), req.getName(), saved.getId(), "PROJECT CREATED");
+        }
 
     activityService.record(saved.getId(), createdBy, "PROJECT_CREATED", null);
     return enrich(ProjectMapper.toDto(saved));
@@ -104,6 +102,11 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         // Handle file upload if present during update
         if (req.getCompanyFile() != null && !req.getCompanyFile().isEmpty()) {
             uploadCompanyFile(req.getCompanyFile(), saved.getId(), updatedBy);
+        }
+
+        // NEW: Send project update notifications
+        if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+            sendProjectAssignmentNotifications(updatedBy, (List<String>) req.getAssignedEmployeeIds(), req.getName(), saved.getId(), "UPDATED");
         }
 
         activityService.record(saved.getId(), updatedBy, "PROJECT_UPDATED", null);
@@ -157,10 +160,10 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         Project p = projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException("Project not found"));
         p.getAssignedEmployeeIds().addAll(employeeIds);
         projectRepository.save(p);
-        // NEW: Send notifications to newly assigned employees
+        // NEW: Send custom assignment notifications
         Project project = projectRepository.findById(projectId).orElse(null);
         if (project != null) {
-            notificationHelper.notifyProjectAssigned(actor, employeeIds, project.getName(), projectId);
+            sendProjectAssignmentNotifications(actor, employeeIds, project.getName(), projectId, "PROJECT ASSIGNED");
         }
         activityService.record(projectId, actor, "PROJECT_ASSIGNED_EMPLOYEES_ADDED", String.join(",", employeeIds));
     }
@@ -179,6 +182,10 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         Project p = projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException("Project not found"));
         p.setProjectStatus(Enum.valueOf(com.erp.project_service.entity.ProjectStatus.class, status));
         projectRepository.save(p);
+
+        // NEW: Send project status change notification
+        sendProjectStatusChangeNotification(actor, p.getAssignedEmployeeIds(), p.getName(), status, projectId);
+
         activityService.record(projectId, actor, "PROJECT_STATUS_UPDATED", status);
     }
 
@@ -187,8 +194,96 @@ public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
         Project p = projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException("Project not found"));
         p.setProgressPercent(percent);
         projectRepository.save(p);
+
+        // NEW: Send project progress update notification
+        sendProjectProgressNotification(actor, p.getAssignedEmployeeIds(), p.getName(), percent, projectId);
+
         activityService.record(projectId, actor, "PROJECT_PROGRESS_UPDATED", percent.toString());
     }
+
+    //Notification Helper Method
+    // NEW METHOD: Send project assignment notifications
+    private void sendProjectAssignmentNotifications(String actor, List<String> employeeIds, String projectName, Long projectId, String action) {
+        try {
+            String title = "";
+            String message = "";
+
+            if ("CREATED".equals(action)) {
+                title = "🚀 New Project Created";
+                message = String.format(
+                        "You have been assigned to a new project: '%s'. " +
+                                "Project ID: %d. " +
+                                "Welcome to the team! Please review the project details.",
+                        projectName, projectId
+                );
+            } else if ("UPDATED".equals(action)) {
+                title = "📋 Project Updated";
+                message = String.format(
+                        "Project '%s' has been updated. " +
+                                "Project ID: %d. " +
+                                "Please check the latest project information.",
+                        projectName, projectId
+                );
+            } else if ("ASSIGNED".equals(action)) {
+                title = "👥 Added to Project";
+                message = String.format(
+                        "You have been added to project: '%s'. " +
+                                "Project ID: %d. " +
+                                "You are now part of the project team.",
+                        projectName, projectId
+                );
+            }
+
+            notificationHelper.sendBulkNotification(actor, employeeIds, title, message, "PROJECT_ASSIGNMENT");
+
+            log.info("Project {} notifications sent to {} employees for project: {}", action, employeeIds.size(), projectId);
+
+        } catch (Exception e) {
+            log.error("Failed to send project {} notifications: {}", action, e.getMessage());
+        }
+    }
+
+    // NEW METHOD: Send project status change notification
+    private void sendProjectStatusChangeNotification(String actor, Set<String> assignedEmployeeIds, String projectName, String newStatus, Long projectId) {
+        try {
+            String title = "🔄 Project Status Updated";
+            String message = String.format(
+                    "Project '%s' status has been changed to: %s. " +
+                            "Project ID: %d. " +
+                            "This reflects the current state of the project.",
+                    projectName, newStatus, projectId
+            );
+
+            notificationHelper.sendBulkNotification(actor, new ArrayList<>(assignedEmployeeIds), title, message, "PROJECT_STATUS_CHANGE");
+
+            log.info("Project status change notification sent for project: {}", projectId);
+
+        } catch (Exception e) {
+            log.error("Failed to send project status change notification: {}", e.getMessage());
+        }
+    }
+
+    // NEW METHOD: Send project progress notification
+    private void sendProjectProgressNotification(String actor, Set<String> assignedEmployeeIds, String projectName, Integer progressPercent, Long projectId) {
+        try {
+            String title = "📊 Project Progress Updated";
+            String message = String.format(
+                    "Project '%s' progress has been updated to: %d%%. " +
+                            "Project ID: %d. " +
+                            "Keep up the great work!",
+                    projectName, progressPercent, projectId
+            );
+
+            notificationHelper.sendBulkNotification(actor, new ArrayList<>(assignedEmployeeIds), title, message, "PROJECT_PROGRESS");
+
+            log.info("Project progress notification sent for project: {}", projectId);
+
+        } catch (Exception e) {
+            log.error("Failed to send project progress notification: {}", e.getMessage());
+        }
+    }
+
+
 
     @Override
     public ProjectDto getProjectWithMetrics(Long projectId, String requesterId) {
