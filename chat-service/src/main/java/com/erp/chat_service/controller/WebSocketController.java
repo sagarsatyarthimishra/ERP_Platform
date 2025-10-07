@@ -23,21 +23,27 @@ public class WebSocketController {
     @Autowired
     private ChatMessageRepository chatMessageRepository;
 
+    /**
+     * 8. Typing Indicator
+     * Frontend Use: Show typing indicator when user is typing
+     */
     @MessageMapping("/chat.typing")
     @SendToUser("/queue/typing")
     public WebSocketService.TypingIndicator handleTyping(
             @Payload WebSocketService.TypingIndicator typingIndicator,
             Principal principal) {
 
-        String currentUserId = principal.getName(); // Changed from Long to String
+        String currentUserId = principal.getName();
         log.debug("User {} typing: {}", currentUserId, typingIndicator.isTyping());
 
-        // Set the sender ID from principal to ensure security
         typingIndicator.setSenderId(currentUserId);
-
         return typingIndicator;
     }
 
+    /**
+     * 9. Online Status
+     * Frontend Use: Show online/offline status of users
+     */
     @MessageMapping("/chat.online")
     public void handleOnlineStatus(
             @Payload WebSocketService.OnlineStatusUpdate statusUpdate,
@@ -46,59 +52,32 @@ public class WebSocketController {
         String currentUserId = principal.getName();
         log.debug("User {} online status: {}", currentUserId, statusUpdate.isOnline());
 
-        // Set the employee ID from principal to ensure security
         statusUpdate.setEmployeeId(currentUserId);
-
-        // Broadcast online status to all users
         webSocketService.sendOnlineStatus(currentUserId, statusUpdate.isOnline());
     }
 
+    /**
+     * 10. Read Receipt
+     * Frontend Use: Show when message is read by receiver
+     */
     @MessageMapping("/chat.read-receipt")
     public void handleReadReceipt(
             @Payload WebSocketService.MessageStatusUpdate statusUpdate,
             Principal principal) {
 
         String currentUserId = principal.getName();
-        log.debug("User {} marked message {} as {}", currentUserId, statusUpdate.getMessageId(), statusUpdate.getStatus());
+        log.debug("User {} marked message {} as read", currentUserId, statusUpdate.getMessageId());
 
-        // Notify the sender about read receipt
-        webSocketService.sendMessageStatusUpdate(
-                statusUpdate.getMessageId(),
-                getSenderIdFromMessage(statusUpdate.getMessageId()),
-                statusUpdate.getStatus()
-        );
-    }
-
-    @MessageMapping("/chat.message.delivered")
-    public void handleMessageDelivered(
-            @Payload WebSocketService.MessageStatusUpdate statusUpdate,
-            Principal principal) {
-
-        String currentUserId = principal.getName();
-        log.debug("User {} confirmed message {} delivered", currentUserId, statusUpdate.getMessageId());
-
-        // Notify the sender about delivery receipt
-        webSocketService.sendMessageStatusUpdate(
-                statusUpdate.getMessageId(),
-                getSenderIdFromMessage(statusUpdate.getMessageId()),
-                statusUpdate.getStatus()
-        );
-    }
-
-    // Helper method - implemented with database access
-    private String getSenderIdFromMessage(Long messageId) {
-        try {
-            Optional<ChatMessage> messageOpt = chatMessageRepository.findById(messageId);
-            if (messageOpt.isPresent()) {
-                ChatMessage message = messageOpt.get();
-                return message.getSenderId(); // Returns String senderId
-            } else {
-                log.warn("Message not found with ID: {}", messageId);
-                return "unknown"; // Return default value if message not found
+        Optional<ChatMessage> messageOpt = chatMessageRepository.findById(statusUpdate.getMessageId());
+        if (messageOpt.isPresent()) {
+            ChatMessage message = messageOpt.get();
+            if (message.getReceiverId().equals(currentUserId)) {
+                webSocketService.sendMessageStatusUpdate(
+                        statusUpdate.getMessageId(),
+                        message.getSenderId(),
+                        statusUpdate.getStatus()
+                );
             }
-        } catch (Exception e) {
-            log.error("Error fetching sender ID for message {}: {}", messageId, e.getMessage());
-            return "unknown"; // Return default value in case of error
         }
     }
 }

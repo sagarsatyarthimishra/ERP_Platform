@@ -4,6 +4,7 @@ import com.erp.employee_service.controller.email.EmailRequest;
 import com.erp.employee_service.dto.CreateEmployeeRequest;
 import com.erp.employee_service.dto.EmployeeResponse;
 import com.erp.employee_service.dto.UpdateEmployeeRequest;
+import com.erp.employee_service.dto.meta.EmployeeMetaDto;
 import com.erp.employee_service.dto.settings.Profile;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.EmployeeService;
@@ -19,6 +20,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/employee")
@@ -175,4 +179,26 @@ public class EmployeeController {
         return ResponseEntity.ok(out);
     }
 
+    //Searching for chat
+    // Search employees by name or email - public endpoint for other services
+    @GetMapping("/meta/search")
+    public ResponseEntity<List<EmployeeMetaDto>> searchEmployees(
+            @RequestParam String query) {
+
+        List<EmployeeResponse> employees = svc.searchEmployees(query);
+
+        List<com.erp.employee_service.dto.meta.EmployeeMetaDto> result = employees.stream()
+                .map(emp -> {
+                    com.erp.employee_service.dto.meta.EmployeeMetaDto meta = new com.erp.employee_service.dto.meta.EmployeeMetaDto();
+                    meta.setEmployeeId(emp.getEmployeeId());
+                    meta.setName(emp.getName());
+                    meta.setDesignation(emp.getDesignationName());
+                    meta.setDepartment(emp.getDepartmentName());
+                    meta.setProfileUrl(emp.getProfilePictureUrl());
+                    return meta;
+                })
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(result);
+    }
 }

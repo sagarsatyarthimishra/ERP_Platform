@@ -55,8 +55,9 @@ public class NotificationController {
 
 
     @PostMapping("/internal/send")
-    public ResponseEntity<Void> sends(@RequestBody SendNotificationDto dto, java.security.Principal p) {
-        svc.sendNotification(p != null ? p.getName() : null, dto);
+    public ResponseEntity<Void> sends(@RequestBody SendNotificationDto dto) {
+        String employeeId = securityUtils.getCurrentEmployeeId();
+        svc.sendNotification(employeeId, dto);
         return ResponseEntity.ok().build();
     }
 

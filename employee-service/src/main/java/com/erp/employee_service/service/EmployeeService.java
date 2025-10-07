@@ -25,5 +25,6 @@ public interface EmployeeService {
     //Profile Settings
     EmployeeResponse updateProfileByEmployeeIdSettings(String employeeId, Profile req, MultipartFile file);
 
-
+    //Search employee for chat
+    List<EmployeeResponse> searchEmployees(String query);
 }

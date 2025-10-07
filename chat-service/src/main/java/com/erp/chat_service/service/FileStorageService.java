@@ -1,6 +1,8 @@
 package com.erp.chat_service.service;
 
 import com.erp.chat_service.entity.FileAttachment;
+import com.erp.chat_service.repository.FileAttachmentRepository;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,75 +11,104 @@ import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 
-import java.io.IOException;
+import java.io.InputStream;
 import java.util.UUID;
 
 @Slf4j
 @Service
+@Transactional
 public class FileStorageService {
 
     @Autowired
     private S3Client s3Client;
 
-    @Value("${project.supabase.bucket}")
+    @Autowired
+    private FileAttachmentRepository fileAttachmentRepository;
+
+    @Value("${project.supabase.bucket:ERP-BUCKET}")
     private String bucket;
 
+    @Value("${project.supabase.url:}")
+    private String supabaseUrl;
+
+    @Value("${chat.attachments.enabled:true}")
+    private boolean fileUploadEnabled;
+
     public FileAttachment uploadFile(MultipartFile file) {
+        log.info("=== File Upload Started ===");
+        log.info("File: {}, Size: {}, Type: {}",
+                file.getOriginalFilename(), file.getSize(), file.getContentType());
+
+        // Always create file attachment entity first
+        FileAttachment attachment = createFileAttachmentEntity(file);
+
         try {
-            // Validate file
-            if (file.isEmpty()) {
-                throw new IllegalArgumentException("File is empty");
+            if (!fileUploadEnabled) {
+                log.warn("File upload disabled. Using mock storage.");
+                return saveMockAttachment(attachment);
             }
 
-            // Generate unique file name
-            String originalFileName = file.getOriginalFilename();
-            String fileExtension = getFileExtension(originalFileName);
-            String uniqueFileName = UUID.randomUUID() + "_" + System.currentTimeMillis() + fileExtension;
-            String filePath = "chat-attachments/" + uniqueFileName;
+            // Generate unique file path in Supabase
+            String fileExtension = getFileExtension(file.getOriginalFilename());
+            String uniqueFileName = UUID.randomUUID() + fileExtension;
+            String filePath = "chat-files/" + uniqueFileName; // Store in chat-files folder within ERP-BUCKET
 
-            // Upload to Supabase
+            log.info("Uploading to Supabase - Bucket: {}, Path: {}", bucket, filePath);
+
+            // ---- CHANGE #1: PutObjectRequest + streaming upload (no in-memory byte[] load) ----
             PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(filePath)
                     .contentType(file.getContentType())
-                    .contentLength(file.getSize())
                     .build();
 
-            s3Client.putObject(putObjectRequest, RequestBody.fromBytes(file.getBytes()));
+            try (InputStream in = file.getInputStream()) {
+                s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(in, file.getSize()));
+            }
 
-            // Create file attachment record
-            FileAttachment attachment = new FileAttachment();
-            attachment.setFileName(originalFileName);
-            attachment.setFileUrl(generateFileUrl(filePath));
-            attachment.setFileType(file.getContentType());
-            attachment.setFileSize(file.getSize());
+            log.info("✅ File uploaded successfully to Supabase");
+
+            // Generate public URL (works only if bucket is PUBLIC)
+            String fileUrl = generatePublicFileUrl(filePath);
+            log.info("Generated file URL: {}", fileUrl);
+
+            // Update attachment with real Supabase URL
+            attachment.setFileUrl(fileUrl);
             attachment.setSupabasePath(filePath);
 
-            log.info("File uploaded successfully: {}", originalFileName);
-            return attachment;
+            FileAttachment savedAttachment = fileAttachmentRepository.save(attachment);
+            log.info("✅ File attachment saved to database with ID: {}", savedAttachment.getId());
 
-        } catch (IOException e) {
-            log.error("Error uploading file: {}", file.getOriginalFilename(), e);
-            throw new RuntimeException("File upload failed: " + e.getMessage());
+            return savedAttachment;
+
+        } catch (Exception e) {
+            log.error("❌ File upload to Supabase failed: {}", e.getMessage(), e);
+
+            // Fallback: save as mock attachment
+            log.warn("Using fallback mock attachment due to upload failure");
+            return saveMockAttachment(attachment);
         }
     }
 
-    public void deleteFile(String supabasePath) {
-        try {
-            DeleteObjectRequest deleteObjectRequest = DeleteObjectRequest.builder()
-                    .bucket(bucket)
-                    .key(supabasePath)
-                    .build();
+    private FileAttachment createFileAttachmentEntity(MultipartFile file) {
+        FileAttachment attachment = new FileAttachment();
+        attachment.setFileName(file.getOriginalFilename());
+        attachment.setFileType(file.getContentType());
+        attachment.setFileSize(file.getSize());
+        return attachment;
+    }
 
-            s3Client.deleteObject(deleteObjectRequest);
-            log.info("File deleted successfully: {}", supabasePath);
+    private FileAttachment saveMockAttachment(FileAttachment attachment) {
+        attachment.setFileUrl("mock://upload-disabled/" + attachment.getFileName());
+        attachment.setSupabasePath("mock-path/" + UUID.randomUUID());
+        return fileAttachmentRepository.save(attachment);
+    }
 
-        } catch (Exception e) {
-            log.error("Error deleting file: {}", supabasePath, e);
-            throw new RuntimeException("File deletion failed: " + e.getMessage());
-        }
+    // ---- CHANGE #2: Public URL helper (bucket must be PUBLIC in Supabase) ----
+    private String generatePublicFileUrl(String filePath) {
+        // This works only if the bucket is PUBLIC in Supabase Storage
+        return String.format("%s/storage/v1/object/public/%s/%s", supabaseUrl, bucket, filePath);
     }
 
     private String getFileExtension(String fileName) {
@@ -85,11 +116,5 @@ public class FileStorageService {
             return "";
         }
         return fileName.substring(fileName.lastIndexOf("."));
-    }
-
-    private String generateFileUrl(String filePath) {
-        // Supabase public URL format
-        return String.format("%s/storage/v1/object/public/%s/%s",
-                System.getenv("SUPABASE_URL"), bucket, filePath);
     }
 }

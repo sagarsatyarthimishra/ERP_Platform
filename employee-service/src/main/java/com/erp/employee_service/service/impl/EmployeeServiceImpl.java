@@ -1051,4 +1051,17 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .build();
     }
 
+
+
+    //Search Employee for chat
+    @Override
+    public List<EmployeeResponse> searchEmployees(String query) {
+        // Search by name or email
+        List<Employee> employees = repo.findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(query, query);
+
+        return employees.stream()
+                .map(this::map)
+                .collect(Collectors.toList());
+    }
+
 }

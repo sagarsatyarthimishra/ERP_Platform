@@ -24,4 +24,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, String> {
 
     //Leave
     List<Employee> findByRole(String role);
+
+    // Search employees by name or email
+    List<Employee> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(String name, String email);
 }

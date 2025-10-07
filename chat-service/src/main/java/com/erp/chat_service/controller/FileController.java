@@ -16,27 +16,21 @@ public class FileController {
     @Autowired
     private FileStorageService fileStorageService;
 
+    /**
+     * 7. Upload File (Independent of messages)
+     * Frontend Use: Pre-upload file before sending message
+     */
     @PostMapping("/upload")
-    public ResponseEntity<FileAttachment> uploadFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<FileAttachment> uploadFile(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestParam("file") MultipartFile file) {
+
         try {
             log.info("Uploading file: {}", file.getOriginalFilename());
             FileAttachment attachment = fileStorageService.uploadFile(file);
             return ResponseEntity.ok(attachment);
         } catch (Exception e) {
             log.error("Error uploading file: {}", file.getOriginalFilename(), e);
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
-    @DeleteMapping("/{fileId}")
-    public ResponseEntity<Void> deleteFile(@PathVariable String fileId) {
-        try {
-            // Note: In real implementation, you might need to get supabasePath from database
-            log.info("Deleting file with ID: {}", fileId);
-            // fileStorageService.deleteFile(supabasePath);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            log.error("Error deleting file: {}", fileId, e);
             return ResponseEntity.badRequest().build();
         }
     }
