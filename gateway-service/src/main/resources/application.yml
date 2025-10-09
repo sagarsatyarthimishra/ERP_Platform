@@ -75,6 +75,12 @@ spring:
           uri: lb://chat-service
           predicates:
             - Path=/api/chat/**,/scenario-guide/**,/websocket-read-demo/**,/websocket-online-demo/**,/websocket-typing-demo/**,/ws-chat/**
+        - id: finance-servic
+          uri: lb://finance-service
+          predicates:
+            - Path=/api/invoices/**,/api/credit-notes/**,/api/payments/**,/api/payment-gateways/**,/api/invoice/**
+
+
 eureka:
   client:
     service-url:
