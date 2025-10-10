@@ -75,4 +75,16 @@ public class InvoiceController {
         invoiceService.deleteInvoice(invoiceNumber);
         return ResponseEntity.noContent().build();
     }
+
+
+    /**
+     * ACTION: Send payment reminder email for UNPAID invoice.
+     * No business logic change to invoice — pure side effect (email).
+     */
+    @PostMapping("/{invoiceNumber}/actions/send-reminder-email")
+    public ResponseEntity<Void> sendUnpaidReminder(@PathVariable String invoiceNumber) {
+        invoiceService.sendUnpaidReminderEmail(invoiceNumber);
+        // 202 Accepted to indicate side-effect triggered
+        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
 }

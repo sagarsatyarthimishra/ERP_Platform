@@ -1,6 +1,7 @@
 package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.project.ProjectDto;
+import com.erp.project_service.mapper.ProjectDtoEnricher;
 import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import java.util.List;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final ProjectDtoEnricher enricher;
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping("/{id}")
@@ -24,12 +26,22 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.getProject(id, requester));
     }
 
+//    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+//    @GetMapping
+//    public ResponseEntity<List<ProjectDto>> listAssigned(@RequestParam(defaultValue = "0") int page,
+//                                                         @RequestParam(defaultValue = "50") int size) {
+//        String employeeId = SecurityUtils.getCurrentUserId();
+//        return ResponseEntity.ok(projectService.listProjectsForEmployee(employeeId, page, size));
+//    }
+
+
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping
     public ResponseEntity<List<ProjectDto>> listAssigned(@RequestParam(defaultValue = "0") int page,
                                                          @RequestParam(defaultValue = "50") int size) {
-        String employeeId = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(projectService.listProjectsForEmployee(employeeId, page, size));
+        String userId = SecurityUtils.getCurrentUserId();
+        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, page, size);
+        return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
     }
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")

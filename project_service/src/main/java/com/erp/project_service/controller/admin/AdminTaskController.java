@@ -3,6 +3,7 @@ package com.erp.project_service.controller.admin;
 import com.erp.project_service.dto.task.TaskCreateRequest;
 import com.erp.project_service.dto.task.TaskCreateRequestConverter;
 import com.erp.project_service.dto.task.TaskDto;
+import com.erp.project_service.mapper.TaskDtoEnricher;
 import com.erp.project_service.service.interfaces.TaskCopyService;
 import com.erp.project_service.service.interfaces.TaskService;
 import com.erp.project_service.security.SecurityUtils;
@@ -23,6 +24,8 @@ public class AdminTaskController {
     private final TaskCopyService taskCopyService;
     private final TaskCreateRequestConverter requestConverter;
     private final TaskService taskService;
+    private final TaskDtoEnricher taskEnricher; // 🔽 add
+
 
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<TaskDto> create(
@@ -96,7 +99,9 @@ public class AdminTaskController {
 
     @GetMapping
     public ResponseEntity<List<TaskDto>> list(@PathVariable Long projectId) {
-        return ResponseEntity.ok(svc.listByProject(projectId));
+        String actor = SecurityUtils.getCurrentUserId();
+        List<TaskDto> list =svc.listByProject(projectId);
+        return ResponseEntity.ok(taskEnricher.enrichMany(list, actor));
     }
 
 }

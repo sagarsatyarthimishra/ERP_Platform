@@ -1,6 +1,7 @@
 package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.task.TaskDto;
+import com.erp.project_service.mapper.TaskDtoEnricher;
 import com.erp.project_service.service.interfaces.TaskService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -16,12 +17,15 @@ import java.util.List;
 public class MeController {
 
     private final TaskService taskService;
+    private final TaskDtoEnricher taskEnricher; // 🔽 add
+
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping("/tasks")
     public ResponseEntity<List<TaskDto>> myTasks() {
         String me = SecurityUtils.getCurrentUserId();
-        return ResponseEntity.ok(taskService.listAssignedTo(me));
+        List<TaskDto> list= taskService.listAssignedTo(me);
+        return ResponseEntity.ok(taskEnricher.enrichMany(list, me));
     }
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")

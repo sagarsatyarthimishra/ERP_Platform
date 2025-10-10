@@ -13,7 +13,6 @@ spring:
     url: ${DB_URL_FINANCE}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-    # driver-class-name is optional for Postgres, but safe to add:
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -25,20 +24,20 @@ spring:
 
   sql:
     init:
-      mode: never   # enable only if you actually use schema.sql/data.sql
+      mode: never
 
-mail:
-  host: ${EMAIL_HOST:smtp.gmail.com}
-  port: ${EMAIL_PORT:587}
-  username: ${EMAIL_USERNAME}
-  password: ${EMAIL_PASSWORD}
-  properties:
-    mail:
-      smtp:
-        auth: true
-        starttls:
-          enable: true
-  from: ${EMAIL_FROM}
+  mail:                          # ✅ spring.mail.*
+    host: ${EMAIL_HOST:smtp.gmail.com}
+    port: ${EMAIL_PORT:587}
+    username: ${EMAIL_USERNAME}
+    password: ${EMAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+    from: ${EMAIL_FROM:${EMAIL_USERNAME}}   # fallback to username
 
 jwt:
   secret: ${JWT_SECRET}
@@ -62,5 +61,4 @@ flyway:
 eureka:
   client:
     service-url:
-      # NOTE: removed the stray trailing '.' which breaks the URL
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: http://localhost:8761/eureka/   # ✅ no trailing dot

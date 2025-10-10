@@ -8,6 +8,7 @@ import com.erp.finance_servic.entity.invoice.Invoice;
 import com.erp.finance_servic.entity.invoice.InvoiceStatus;
 import com.erp.finance_servic.repository.invoice.InvoiceRepository;
 import com.erp.finance_servic.service.external.ExternalServiceClient;
+import com.erp.finance_servic.service.notification.EmailService;
 import com.erp.finance_servic.service.storage.SupabaseStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final ExternalServiceClient externalServiceClient;
     private final SupabaseStorageService storageService;
+    private final EmailService emailService; // 🔽 add
 
     @Transactional
     public InvoiceResponse createInvoice(InvoiceCreateRequest request) {
@@ -362,5 +364,57 @@ public class InvoiceService {
 
         // Finally delete the invoice entity -> cascade should remove related payments/creditNotes
         invoiceRepository.delete(invoice);
+    }
+
+
+    /**
+     * Send payment reminder email to the invoice client iff invoice is UNPAID.
+     * Does not modify any invoice amounts/status. Pure side-effect (email).
+     */
+    @Transactional(readOnly = true)
+    public void sendUnpaidReminderEmail(String invoiceNumber) {
+        Invoice invoice = invoiceRepository.findByInvoiceNumber(invoiceNumber)
+                .orElseThrow(() -> new RuntimeException("Invoice not found"));
+
+        // ensure latest numbers (read-only effect in our flow)
+        recalculateInvoice(invoice);
+
+        if (invoice.getStatus() != InvoiceStatus.UNPAID) {
+            throw new IllegalStateException("Reminder allowed only for UNPAID invoices");
+        }
+
+        // fetch client & project meta for nice email
+        var client = externalServiceClient.getClientById(invoice.getClientId());
+        var project = externalServiceClient.getProjectById(invoice.getProjectId());
+
+        String to = client != null ? client.getEmail() : null;
+        if (to == null || to.isBlank()) {
+            throw new IllegalStateException("Client email not available for this invoice");
+        }
+
+        String subject = "[Payment Reminder] Invoice " + invoice.getInvoiceNumber();
+        String html = """
+            <p>Dear %s,</p>
+            <p>This is a friendly reminder for payment of invoice <b>%s</b>.</p>
+            <ul>
+              <li><b>Project:</b> %s</li>
+              <li><b>Invoice Date:</b> %s</li>
+              <li><b>Total:</b> %s %s</li>
+              <li><b>Unpaid:</b> %s %s</li>
+            </ul>
+            <p>Please ignore if already paid.</p>
+            <p>Regards,<br/>Finance Team</p>
+        """.formatted(
+                client.getName() != null ? client.getName() : "Customer",
+                invoice.getInvoiceNumber(),
+                project != null ? (project.getProjectName() != null ? project.getProjectName() : "N/A") : "N/A",
+                String.valueOf(invoice.getInvoiceDate()),
+                invoice.getCurrency() != null ? invoice.getCurrency() : "",
+                invoice.getTotal() != null ? invoice.getTotal().toPlainString() : "0.00",
+                invoice.getCurrency() != null ? invoice.getCurrency() : "",
+                invoice.getUnpaidAmount() != null ? invoice.getUnpaidAmount().toPlainString() : "0.00"
+        );
+
+        emailService.send(to, subject, html);
     }
 }

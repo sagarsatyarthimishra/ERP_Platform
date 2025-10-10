@@ -5,6 +5,7 @@ import com.erp.project_service.dto.project.ProjectCreateRequest;
 import com.erp.project_service.dto.project.ProjectDto;
 import com.erp.project_service.dto.project.ProjectUpdateRequest;
 import com.erp.project_service.entity.Project;
+import com.erp.project_service.mapper.ProjectDtoEnricher;
 import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,8 @@ import java.util.stream.Collectors;
 public class AdminProjectController {
 
     private final ProjectService projectService;
+    private final ProjectDtoEnricher enricher;
+
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProjectDto> create(
@@ -194,13 +197,14 @@ public class AdminProjectController {
 
     @GetMapping
     public ResponseEntity<List<ProjectDto>> listAll() {
-        // Admin listing all projects
-        // For paging add params later
-        return ResponseEntity.ok(projectService.listProjectsForEmployee(SecurityUtils.getCurrentUserId(), 0, 1000));
+        String userId = SecurityUtils.getCurrentUserId();
+        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, 0, 1000);
+        return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
     }
 
     @GetMapping("/AllProject")
-    public ResponseEntity<List<Project>> listAllProject() {
-        return ResponseEntity.ok(projectService.getAll());
+    public ResponseEntity<List<ProjectDto>> listAllProject() {
+        List<ProjectDto> list = projectService.getAll();
+        return ResponseEntity.ok(enricher.enrichMany(list, SecurityUtils.getCurrentUserId()));
     }
 }

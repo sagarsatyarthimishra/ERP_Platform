@@ -1,6 +1,7 @@
 package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.task.*;
+import com.erp.project_service.mapper.TaskDtoEnricher;
 import com.erp.project_service.repository.ProjectRepository;
 import com.erp.project_service.service.interfaces.TaskService;
 import com.erp.project_service.security.SecurityUtils;
@@ -20,6 +21,8 @@ public class TaskController {
     private final TaskService svc;
     private final ProjectRepository repository;
     private final TaskEmployeeCreateRequestConverter requestConverter;
+    private final TaskDtoEnricher taskEnricher; // 🔽 add
+
 /*
     @PreAuthorize("hasAnyAuthority('ROLE_EMPLOYEE')")
     @PostMapping
@@ -77,7 +80,8 @@ public class TaskController {
         if (!isAssigned) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(svc.get(projectId, taskId, actor));
+        TaskDto dto = svc.get(projectId, taskId, actor);
+        return ResponseEntity.ok(taskEnricher.enrichOne(dto, actor));
     }
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
@@ -88,6 +92,7 @@ public class TaskController {
         if (!isAssigned) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(svc.listByProject(projectId));
+        List<TaskDto> list= svc.listByProject(projectId);
+        return ResponseEntity.ok(taskEnricher.enrichMany(list, actor));
     }
 }

@@ -54,4 +54,11 @@ public class ProjectDto {
     private BigDecimal expenses;
     private BigDecimal profit;
     private BigDecimal earning;
+
+    //Pinned Archieved
+    // 🔽 per-user view state (frontend yahin se padhega)
+    private Boolean pinned;        // null/false/true
+    private Instant pinnedAt;
+    private Boolean archived;
+    private Instant archivedAt;
 }

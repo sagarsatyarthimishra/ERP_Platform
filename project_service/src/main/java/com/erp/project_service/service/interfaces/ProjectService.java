@@ -14,7 +14,7 @@ public interface ProjectService {
     ProjectDto updateProject(Long id, ProjectUpdateRequest req, String updatedBy);
 
     @Transactional
-    List<Project> getAll();
+    List<ProjectDto> getAll();
 
     void deleteProject(Long id, String deletedBy);
     List<ProjectDto> listProjectsForEmployee(String employeeId, int page, int size);

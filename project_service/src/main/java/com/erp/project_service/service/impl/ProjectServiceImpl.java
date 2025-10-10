@@ -115,8 +115,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Transactional
     @Override
-    public List<Project> getAll(){
-     return projectRepository.findAll();
+    public List<ProjectDto> getAll(){
+
+        return projectRepository.findAll()
+                .stream()
+                .map(ProjectMapper::toDto)
+                .map(this::enrich)
+                .collect(Collectors.toList());
     }
 
     @Override

@@ -46,4 +46,9 @@ public class TaskDto {
     private Instant createdAt;
     private String updatedBy;
     private Instant updatedAt;
+
+    //Task pinned
+    // 🔽 per-user view state
+    private Boolean pinned;     // true/false
+    private Instant pinnedAt;
 }
