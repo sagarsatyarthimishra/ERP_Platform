@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/task/task-stages")
+@RequestMapping("/status")
 @RequiredArgsConstructor
 public class TaskStageController {
 

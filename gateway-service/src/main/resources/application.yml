@@ -67,10 +67,17 @@ spring:
           uri: lb://lead-service
           predicates:
             - Path=/leads/**,/deals/**,/stages/**
+#        - id: project-service
+#          uri: lb://project-service
+#          predicates:
+#            - Path=/project/**,/task/task-stages/**,/tasks/**,/timesheets/**,/api/projects/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**,/api/recurring-tasks/**
         - id: project-service
           uri: lb://project-service
           predicates:
-            - Path=/project/**,/admin/task/**,/tasks/**,/timesheets/**,/api/projects/**,/admin/task-stages/**,/admin/task-categories/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**,/api/recurring-tasks/**
+            - Path=/project/**,/status/**,/task/**,/tasks/**,/timesheets/**,/api/projects/**,/api/labels/**,/projects/**,/files/**,/notes/**,/me/**,/weekly-timesheets/**,/api/recurring-tasks/**,/stages/**
+#          filters:
+#            - StripPrefix=1
+
         - id: chat-service
           uri: lb://chat-service
           predicates:

@@ -1,0 +1,149 @@
+version: '3.8'
+services:
+  eureka-server:
+    build:
+      context: ./eureka-server
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - erp-network
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    env_file:
+      - .env  # Root directory ki .env file
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - INTERNAL_API_KEY=K3y!9xR7$zTq2Lp8
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+      dockerfile: Dockerfile
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+      - auth-service
+    networks:
+      - erp-network
+
+  finance-service:
+    build:
+      context: ./finance-servic
+      dockerfile: Dockerfile
+    container_name: finance-service
+    ports:
+      - "8088:8088"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  chat-service:
+    build:
+      context: ./chat-service
+      dockerfile: Dockerfile
+    container_name: chat-service
+    ports:
+      - "8087:8087"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  project_service:
+    build:
+      context: ./project_service
+      dockerfile: Dockerfile
+    container_name: project_service
+    ports:
+      - "8086:8086"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  lead-service:
+    build:
+      context: ./lead-service
+      dockerfile: Dockerfile
+    container_name: lead-service
+    ports:
+      - "8085:8085"  # Host:Container - Host pe 8089, container mein 8085
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  client-service:
+    build:
+      context: ./client-service
+      dockerfile: Dockerfile
+    container_name: client-service
+    ports:
+      - "8084:8084"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+    depends_on:
+      - eureka-server
+    networks:
+      - erp-network
+
+  employee-service:
+    build:
+      context: .
+      dockerfile: employee-service/Dockerfile
+    container_name: employee-service
+    hostname: employee-service
+    ports:
+      - "8083:8083"
+    env_file:
+      - .env
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - INTERNAL_API_KEY=K3y!9xR7$zTq2Lp8
+      - AUTH_SERVICE_BASE_URL=http://auth-service:8081
+    depends_on:
+      - eureka-server
+      - auth-service
+    networks:
+      - erp-network
+
+networks:
+  erp-network:
+    driver: bridge

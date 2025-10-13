@@ -33,10 +33,11 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
 external:
   auth:
-    internal-base: http://localhost:8081
+    internal-base: http://auth-service:8081
+
 supabase:
   url: ${SUPABASE_URL}
   service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
@@ -48,4 +49,4 @@ jwt:
   secret: ${JWT_SECRET}
 internal:
   api:
-    key: ${INTERNAL_API_KEY}
+    key: ${INTERNAL_API_KEY:K3y!9xR7$zTq2Lp8}
