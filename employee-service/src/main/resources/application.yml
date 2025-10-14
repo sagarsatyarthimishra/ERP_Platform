@@ -49,4 +49,4 @@ jwt:
   secret: ${JWT_SECRET}
 internal:
   api:
-    key: ${INTERNAL_API_KEY:K3y!9xR7$zTq2Lp8}
+    key: ${INTERNAL_API_KEY:K3y!9xR7zTq2Lp8}

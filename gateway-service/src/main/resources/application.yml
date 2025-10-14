@@ -91,7 +91,7 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: http://eureka-server:8761/eureka/
 jwt:
   secret: ${JWT_SECRET}
   #:4f8b9d2c-7a3f-4d8a-9f2b-ea1c7b6a5d9f
