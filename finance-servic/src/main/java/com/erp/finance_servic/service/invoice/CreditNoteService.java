@@ -562,4 +562,8 @@ public class CreditNoteService {
             return null;
         }
     }
+
+    public List<CreditNoteResponse> getAll() {
+        return creditNoteRepository.findAll().stream().map(this::mapToCreditNoteResponse).collect(Collectors.toList());
+    }
 }

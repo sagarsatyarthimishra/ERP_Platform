@@ -3,7 +3,7 @@ package com.erp.lead_service.service;
 import com.erp.lead_service.client.NotificationClient;
 import com.erp.lead_service.dto.dto.notification.SendNotificationManyDto;
 import com.erp.lead_service.entity.Deal;
-import com.erp.lead_service.entity.DealFollowup;
+import com.erp.lead_service.entity.DealFollowUp;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class ReminderSchedulerServiceImpl implements ReminderSchedulerService {
     private final NotificationClient notificationClient;
 
     @Override
-    public void scheduleFollowupReminder(DealFollowup followup, String authHeader) {
+    public void scheduleFollowupReminder(DealFollowUp followup, String authHeader) {
         if (followup == null || followup.getNextDate() == null) return;
 
         LocalDate date = followup.getNextDate();

@@ -11,7 +11,7 @@ public class AuthServiceApplication {
 
 	public static void main(String[] args) {
         Dotenv dotenv = Dotenv.configure()
-                .directory("../")        // repo root relative to gateway-service
+                .directory("../")        // repo root relative to auth-service
                 .filename(".env")
                 .ignoreIfMissing()       // don't crash if absent
                 .load();

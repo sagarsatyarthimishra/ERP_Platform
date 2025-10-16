@@ -1,7 +1,7 @@
 package com.erp.lead_service.service;
 
-import com.erp.lead_service.entity.DealFollowup;
+import com.erp.lead_service.entity.DealFollowUp;
 
 public interface ReminderSchedulerService {
-    void scheduleFollowupReminder(DealFollowup followup, String authHeader);
+    void scheduleFollowupReminder(DealFollowUp followup, String authHeader);
 }

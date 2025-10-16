@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -324,16 +325,34 @@ public class TimeLogServiceImpl implements TimeLogService {
         // If both are null, it's okay (general timelog without specific project/task)
     }
 
+//    private void computeDuration(TimeLog t) {
+//        if (t.getStartDate() != null && t.getEndDate() != null && t.getStartTime() != null && t.getEndTime() != null) {
+//            try {
+//                LocalDate sd = t.getStartDate();
+//                LocalDate ed = t.getEndDate();
+//                LocalTime st = t.getStartTime();
+//                LocalTime et = t.getEndTime();
+//                long minutes = Duration.between(sd.atTime(st), ed.atTime(et)).toHours();
+//                t.setDurationMinutes(Math.max(0L, minutes));
+//            } catch (Exception ex) {
+//                t.setDurationMinutes(0L);
+//            }
+//        } else {
+//            t.setDurationMinutes(0L);
+//        }
+//    }
+
     private void computeDuration(TimeLog t) {
         if (t.getStartDate() != null && t.getEndDate() != null && t.getStartTime() != null && t.getEndTime() != null) {
             try {
-                LocalDate sd = t.getStartDate();
-                LocalDate ed = t.getEndDate();
-                LocalTime st = t.getStartTime();
-                LocalTime et = t.getEndTime();
-                long minutes = Duration.between(sd.atTime(st), ed.atTime(et)).toHours();
+                LocalDateTime startDateTime = LocalDateTime.of(t.getStartDate(), t.getStartTime());
+                LocalDateTime endDateTime = LocalDateTime.of(t.getEndDate(), t.getEndTime());
+
+                long minutes = Duration.between(startDateTime, endDateTime).toMinutes();
                 t.setDurationMinutes(Math.max(0L, minutes));
+
             } catch (Exception ex) {
+                log.error("Error computing duration for timelog: {}", t.getId(), ex);
                 t.setDurationMinutes(0L);
             }
         } else {

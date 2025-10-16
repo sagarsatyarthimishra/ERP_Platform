@@ -1,7 +1,5 @@
 package com.erp.chat_service.dto;
 
-import com.erp.chat_service.dto.ChatMessageResponse;
-import com.erp.chat_service.dto.EmployeeDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

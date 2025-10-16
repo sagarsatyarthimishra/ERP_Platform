@@ -1,13 +1,13 @@
 package com.erp.lead_service.mapper;
 
 import com.erp.lead_service.dto.FollowupResponseDto;
-import com.erp.lead_service.entity.DealFollowup;
+import com.erp.lead_service.entity.DealFollowUp;
 import org.springframework.stereotype.Component;
 
 @Component
 public class FollowupMapper {
 
-    public FollowupResponseDto toDto(DealFollowup followup) {
+    public FollowupResponseDto toDto(DealFollowUp followup) {
         if (followup == null) return null;
 
         FollowupResponseDto dto = new FollowupResponseDto();

@@ -3,9 +3,10 @@ package com.erp.lead_service.util;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -16,10 +17,10 @@ import java.security.Key;
 import java.util.*;
 
 @Component
-@Slf4j
 public class JwtUtil {
 
     private final SecretKey secretKey;
+    private static final Logger log = LoggerFactory.getLogger(JwtUtil.class);
 
     public JwtUtil(@Value("${jwt.secret}") String secret) {
         if (secret == null || secret.isBlank()) {

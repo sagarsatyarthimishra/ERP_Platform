@@ -16,7 +16,7 @@ public class ChatServiceApplication {
 	public static void main(String[] args) {
         // Look one level up from the module dir to the repo root
         Dotenv dotenv = Dotenv.configure()
-                .directory("../")        // repo root relative to gateway-service
+                .directory("../")        // repo root relative to chat-service
                 .filename(".env")
                 .ignoreIfMissing()       // don't crash if absent
                 .load();

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Table(name = "deal_followups")
 @Getter
 @Setter
-public class DealFollowup {
+public class DealFollowUp {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

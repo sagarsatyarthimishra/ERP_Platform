@@ -3,6 +3,7 @@ package com.erp.finance_servic.controller.incoive;
 import com.erp.finance_servic.dto.invoice.request.CreditNoteCreateRequest;
 import com.erp.finance_servic.dto.invoice.request.CreditNoteUpdateRequest;
 import com.erp.finance_servic.dto.invoice.response.CreditNoteResponse;
+import com.erp.finance_servic.entity.invoice.CreditNote;
 import com.erp.finance_servic.service.invoice.CreditNoteService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -64,5 +65,11 @@ public class CreditNoteController {
     public ResponseEntity<Void> delete(@PathVariable Long creditNoteId) {
         creditNoteService.deleteCreditNote(creditNoteId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/credit-notes/getAll")
+    public ResponseEntity<List<CreditNoteResponse>> getAll() {
+
+        return ResponseEntity.ok(creditNoteService.getAll());
     }
 }

@@ -38,6 +38,7 @@ public class PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+
     @GetMapping("/invoice/{invoiceNumber}")
     public ResponseEntity<List<PaymentResponse>> getPaymentsByInvoice(@PathVariable String invoiceNumber) {
         List<PaymentResponse> responses = paymentService.getPaymentsByInvoiceNumber(invoiceNumber);

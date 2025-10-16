@@ -62,7 +62,10 @@ public class ProjectServiceImpl implements ProjectService {
 
         // NEW: Send custom project creation notifications
         if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
-            sendProjectAssignmentNotifications(createdBy, (List<String>) req.getAssignedEmployeeIds(), req.getName(), saved.getId(), "PROJECT CREATED");
+            System.out.println("DEBUG: Type of assignedEmployeeIds: " + req.getAssignedEmployeeIds().getClass().getName());
+            List<String> employeeIds = new ArrayList<>(req.getAssignedEmployeeIds());
+            System.out.println("DEBUG: After conversion to List: " + employeeIds.getClass().getName());
+            sendProjectAssignmentNotifications(createdBy, employeeIds, req.getName(), saved.getId(), "PROJECT CREATED");
         }
 
     activityService.record(saved.getId(), createdBy, "PROJECT_CREATED", null);
@@ -105,8 +108,12 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // NEW: Send project update notifications
+//        if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
+//            sendProjectAssignmentNotifications(updatedBy, (List<String>) req.getAssignedEmployeeIds(), req.getName(), saved.getId(), "UPDATED");
+//        }
         if (req.getAssignedEmployeeIds() != null && !req.getAssignedEmployeeIds().isEmpty()) {
-            sendProjectAssignmentNotifications(updatedBy, (List<String>) req.getAssignedEmployeeIds(), req.getName(), saved.getId(), "UPDATED");
+            List<String> employeeIds = new ArrayList<>(req.getAssignedEmployeeIds());
+            sendProjectAssignmentNotifications(updatedBy, employeeIds, req.getName(), saved.getId(), "PROJECT CREATED");
         }
 
         activityService.record(saved.getId(), updatedBy, "PROJECT_UPDATED", null);

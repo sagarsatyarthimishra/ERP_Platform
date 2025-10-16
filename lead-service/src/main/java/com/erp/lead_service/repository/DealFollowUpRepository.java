@@ -1,10 +1,10 @@
 package com.erp.lead_service.repository;
 
-import com.erp.lead_service.entity.DealFollowup;
+import com.erp.lead_service.entity.DealFollowUp;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface DealFollowupRepository extends JpaRepository<DealFollowup, Long> {
-    List<DealFollowup> findByDealIdOrderByNextDateAsc(Long dealId);
+public interface DealFollowUpRepository extends JpaRepository<DealFollowUp, Long> {
+    List<DealFollowUp> findByDealIdOrderByNextDateAsc(Long dealId);
 }

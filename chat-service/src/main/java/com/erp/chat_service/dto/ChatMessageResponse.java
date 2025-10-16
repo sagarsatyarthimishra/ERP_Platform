@@ -1,7 +1,5 @@
 package com.erp.chat_service.dto;
 
-import com.erp.chat_service.dto.EmployeeDTO;
-import com.erp.chat_service.dto.FileAttachmentDTO;
 import com.erp.chat_service.entity.MessageStatus;
 import com.erp.chat_service.entity.MessageType;
 import lombok.AllArgsConstructor;

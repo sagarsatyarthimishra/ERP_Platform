@@ -28,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +44,7 @@ public class DealServiceImpl implements DealService {
     private final DealTagRepository dealTagRepository;
     private final DealCommentRepository dealCommentRepository;
     private final DealEmployeeRepository dealEmployeeRepository;
-    private final DealFollowupRepository dealFollowupRepository;
+    private final DealFollowUpRepository dealFollowupRepository;
     private final DealDocumentRepository dealDocumentRepository;
     private final EmployeeServiceClient employeeServiceClient;
 

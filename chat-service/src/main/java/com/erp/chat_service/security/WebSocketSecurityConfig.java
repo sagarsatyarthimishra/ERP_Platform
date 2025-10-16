@@ -16,11 +16,11 @@ public class WebSocketSecurityConfig {
         return jwtUtil.validateToken(token);
     }
 
-    public String getEmployeeIdFromToken(String token) { // Changed return type from Long to String
+    public String getEmployeeIdFromToken(String token) {
         return jwtUtil.extractEmployeeId(token);
     }
 
-    public Principal createPrincipal(String employeeId) { // Changed parameter from Long to String
+    public Principal createPrincipal(String employeeId) {
         return new Principal() {
             @Override
             public String getName() {
