@@ -29,7 +29,7 @@ public class FileStorageService {
     @Value("${project.supabase.bucket:ERP-BUCKET}")
     private String bucket;
 
-    @Value("${project.supabase.url:}")
+    @Value("${project.supabase.url}")
     private String supabaseUrl;
 
     @Value("${chat.attachments.enabled:true}")

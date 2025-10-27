@@ -17,16 +17,16 @@ import java.net.URI;
 @Configuration
 public class SupabaseConfig {
 
-    @Value("${project.supabase.url:}")
+    @Value("${project.supabase.url}")
     private String supabaseUrl;
 
     @Value("${project.supabase.bucket:ERP-BUCKET}")
     private String bucket;
 
-    @Value("${project.supabase.s3-access-key:}")
+    @Value("${project.supabase.s3-access-key}")
     private String s3AccessKey;
 
-    @Value("${project.supabase.s3-secret-key:}")
+    @Value("${project.supabase.s3-secret-key}")
     private String s3SecretKey;
 
     @Value("${chat.attachments.enabled:true}")

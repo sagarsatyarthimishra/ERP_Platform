@@ -46,7 +46,7 @@ public class NoteController {
         return ResponseEntity.ok(svc.listProjectNotes(projectId, requester));
     }
 
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @DeleteMapping("/notes/task/{noteId}")
     public ResponseEntity<?> deleteTaskNote(@PathVariable Long noteId) {
         String actor = SecurityUtils.getCurrentUserId();

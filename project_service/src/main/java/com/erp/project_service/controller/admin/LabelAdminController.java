@@ -17,18 +17,22 @@ public class LabelAdminController {
     private final LabelService svc;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+
     public ResponseEntity<LabelDto> create(@RequestBody LabelDto dto) {
         String actor = SecurityUtils.getCurrentUserId();
         return ResponseEntity.status(201).body(svc.create(dto, actor));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     public ResponseEntity<LabelDto> update(@PathVariable Long id, @RequestBody LabelDto dto) {
         String actor = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(svc.update(id, dto, actor));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         String actor = SecurityUtils.getCurrentUserId();
         svc.delete(id, actor);

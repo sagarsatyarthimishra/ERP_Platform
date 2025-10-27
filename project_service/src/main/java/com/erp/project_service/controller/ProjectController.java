@@ -50,4 +50,9 @@ public class ProjectController {
         String requester = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(projectService.getProjectWithMetrics(id, requester));
     }
+    @GetMapping("/AllProject")
+    public ResponseEntity<List<ProjectDto>> listAllProject() {
+        List<ProjectDto> list = projectService.getAll();
+        return ResponseEntity.ok(enricher.enrichMany(list, SecurityUtils.getCurrentUserId()));
+    }
 }

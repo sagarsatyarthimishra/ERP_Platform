@@ -74,13 +74,17 @@ public class EmployeeController {
         return ResponseEntity.ok(svc.getAll(pageable));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','EMPLOYEE')")
+    @GetMapping("/all")
+    public ResponseEntity<Page<EmployeeResponse>> lists(Pageable pageable) {
+        return ResponseEntity.ok(svc.getAll(pageable));
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{employeeId}")
     public ResponseEntity<EmployeeResponse> get(@PathVariable String employeeId) {
         return ResponseEntity.ok(svc.getByEmployeeId(employeeId));
     }
-
-
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
