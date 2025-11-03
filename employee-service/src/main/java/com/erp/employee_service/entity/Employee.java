@@ -23,7 +23,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-public class Employee {
+public class  Employee {
     @Id
     @Column(name = "employee_id", unique = true, nullable = false)
     private String employeeId;

@@ -208,4 +208,19 @@ public class AttendanceController {
             return ResponseEntity.badRequest().build();
         }
     }
+
+    @GetMapping("/{employeeId}/all-saved")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> getAllSavedAttendanceForEmployee(@PathVariable String employeeId) {
+        Employee emp = employeeRepository.findById(employeeId)
+                .orElse(null);
+
+        if (emp == null) {
+            return ResponseEntity.badRequest().body("Employee not found: " + employeeId);
+        }
+
+        List<AttendanceMarkResult> results = attendanceService.getAllSavedAttendanceForEmployee(emp);
+        return ResponseEntity.ok(results);
+    }
+
 }

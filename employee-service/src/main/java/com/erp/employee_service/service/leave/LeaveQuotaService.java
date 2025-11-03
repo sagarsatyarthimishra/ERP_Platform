@@ -1,5 +1,6 @@
 package com.erp.employee_service.service.leave;
 
+import com.erp.employee_service.dto.leave.LeaveQuotaResponse;
 import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.entity.leave.LeaveQuota;
 import com.erp.employee_service.repository.LeaveQuotaRepository;
@@ -46,5 +47,21 @@ public class LeaveQuotaService {
     @Transactional(readOnly = true)
     public List<LeaveQuota> getQuotasForEmployee(Employee employee) {
         return leaveQuotaRepository.findByEmployee(employee);
+    }
+
+    public List<LeaveQuotaResponse> getQuotasByEmployeeId(String employeeId) {
+        return leaveQuotaRepository.findByEmployeeEmployeeId(employeeId).stream().map(this::toDto).toList();
+    }
+
+    private LeaveQuotaResponse toDto(LeaveQuota q) {
+        return LeaveQuotaResponse.builder()
+                .id(q.getId())
+                .leaveType(q.getLeaveType())
+                .totalLeaves(q.getTotalLeaves())
+                .monthlyLimit(q.getMonthlyLimit())
+                .totalTaken(q.getTotalTaken())
+                .overUtilized(q.getOverUtilized())
+                .remainingLeaves(q.getRemainingLeaves())
+                .build();
     }
 }

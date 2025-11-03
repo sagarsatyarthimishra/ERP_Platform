@@ -11,5 +11,8 @@ public class FollowupResponseDto {
     private String remarks;
     private Boolean sendReminder;
     private Boolean reminderScheduled;
-    private Long dealId; // Sirf deal ID rakhen, pure deal object nahin
+    private Long dealId;
+    private Integer remindBefore;
+    private String remindUnit;
+    private String status;
 }

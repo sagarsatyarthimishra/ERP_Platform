@@ -1,6 +1,7 @@
 package com.erp.employee_service.controller.leave;
 
 import com.erp.employee_service.dto.leave.LeaveQuotaResponse;
+import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.entity.leave.LeaveQuota;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.leave.LeaveQuotaService;
@@ -32,6 +33,16 @@ public class LeaveQuotaController {
                     return ResponseEntity.ok(resp);
                 })
                 .orElseGet(() -> ResponseEntity.status(404).build());
+    }
+
+    @GetMapping("/employee/{employeeId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<LeaveQuotaResponse>> getLeaveQuotasByEmployeeId(@PathVariable String employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElse(null);
+
+        List<LeaveQuotaResponse> quotas = leaveQuotaService.getQuotasByEmployeeId(employeeId);
+        return ResponseEntity.ok(quotas);
     }
 
     private LeaveQuotaResponse toDto(LeaveQuota q) {

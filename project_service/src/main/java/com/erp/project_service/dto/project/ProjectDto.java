@@ -49,6 +49,11 @@ public class ProjectDto {
     private String updatedBy;
     private Instant updatedAt;
 
+    //Project Admin
+    private String projectAdminId;
+    private EmployeeMetaDto projectAdmin;        // optional, filled by enricher
+    private Boolean isRequesterProjectAdmin;
+
     // metrics - optional
     private Long totalTimeLoggedMinutes;
     private BigDecimal expenses;

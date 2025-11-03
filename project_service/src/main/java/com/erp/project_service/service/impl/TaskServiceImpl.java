@@ -197,7 +197,7 @@ public class TaskServiceImpl implements TaskService {
             try {
                 uploadFileInNewTransaction(saved.getId(), req.getTaskFile(), createdBy);
             } catch (Exception e) {
-                log.error("Failed to upload task file for task: " + saved.getId(), e);
+                log.error("Failed to upload task file for task: " + saved.getId(), e.getMessage());
             }
         }
 
@@ -921,13 +921,26 @@ public class TaskServiceImpl implements TaskService {
         return taskRepository.findByStatusName(Status).stream().map(TaskMapper::toDto).collect(Collectors.toList());
     }
 
+//    @Async
+//    @Transactional(propagation = Propagation.REQUIRES_NEW)
+//    public void uploadFileInNewTransaction(Long taskId, MultipartFile file, String uploadedBy) {
+//        try {
+//            fileService.uploadTaskFile(taskId, file, uploadedBy);
+//        } catch (Exception e) {
+//            log.error("File upload failed for task {}: {}", taskId, e.getMessage());
+//        }
+//    }
+
     @Async
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED) // ✅ FIX: Transaction se bahar
     public void uploadFileInNewTransaction(Long taskId, MultipartFile file, String uploadedBy) {
         try {
+            log.info("Starting async file upload for task: {}", taskId);
             fileService.uploadTaskFile(taskId, file, uploadedBy);
+            log.info("Async file upload completed for task: {}", taskId);
         } catch (Exception e) {
-            log.error("File upload failed for task {}: {}", taskId, e.getMessage());
+            log.error("Async file upload failed for task {}: {}", taskId, e.getMessage());
+            // ✅ FIX: Don't throw - just log the error
         }
     }
 }

@@ -211,6 +211,29 @@ public class DealServiceImpl implements DealService {
         return dealMapper.toDto(updated);
     }
 
+    @Override
+    public List<DealResponseDto> getDealByLeadId(Long id, String auth) {
+        if (!jwtUtil.isAdmin(extractToken(auth))) {
+            throw new UnauthorizedAccessException("Only admins can access all deals");
+        }
+
+        return dealRepository.findByLeadId(id).stream().map(deal -> {
+            DealResponseDto dto = dealMapper.toDto(deal);
+            Long id1 = deal.getId();
+
+            // enrich (same as getById)
+            dto.setTags(loadTags(id1));
+            dto.setComments(loadComments(id1));
+            dto.setAssignedEmployeesMeta(loadAssignedEmployeesMeta(id1, deal, auth));
+            dto.setFollowups(loadFollowups(id1));
+
+            dto.setDealAgentMeta(buildEmployeeMeta(deal.getDealAgent(), auth));
+            dto.setDealWatchersMeta(buildEmployeesMeta(deal.getDealWatchers(), auth));
+
+            return dto;
+        }).collect(Collectors.toList());
+    }
+
     @Transactional
     public DealResponseDto applyBulkOperations(Long dealId, BulkDealOpsDto dto, String authHeader) {
         if (!jwtUtil.isAdmin(extractToken(authHeader))) {

@@ -18,10 +18,13 @@ public class FollowupMapper {
         dto.setSendReminder(followup.getSendReminder());
         dto.setReminderScheduled(followup.getReminderScheduled());
 
-        // Deal ka sirf ID rakhen, pure object nahin
         if (followup.getDeal() != null) {
             dto.setDealId(followup.getDeal().getId());
         }
+
+        dto.setRemindBefore(followup.getRemindBefore());
+        dto.setRemindUnit(followup.getRemindUnit() != null ? followup.getRemindUnit().name() : null);
+        dto.setStatus(followup.getStatus() != null ? followup.getStatus().name() : null);
 
         return dto;
     }

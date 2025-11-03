@@ -20,4 +20,6 @@ public interface DealService {
     // ------------------ Full Deal Update ------------------
     @Transactional
     DealResponseDto updateDeal(Long dealId, DealRequestDto dto, String authHeader);
+
+    List<DealResponseDto> getDealByLeadId(Long id, String auth);
 }

@@ -24,4 +24,6 @@ public interface LeaveQuotaRepository extends JpaRepository<LeaveQuota, Long> {
     List<LeaveQuota> findByEmployeeAndYear(@Param("employeeId") String employeeId, @Param("year") Integer year);
 
     boolean existsByEmployeeEmployeeIdAndLeaveTypeAndYear(String employeeId, String leaveType, Integer year);
+
+    void deleteByEmployeeEmployeeId(String employeeId);
 }

@@ -11,4 +11,7 @@ import java.util.Optional;
 public interface EmergencyRepository extends JpaRepository<EmergencyContact, Long> {
     List<EmergencyContact> findByEmployee_EmployeeId(String employeeId);
     Optional<EmergencyContact> findByIdAndEmployee_EmployeeId(Long id, String employeeId);
+
+    List<EmergencyContact> findByEmployeeEmployeeId(String employeeId);
+    void deleteByEmployeeEmployeeId(String employeeId);
 }

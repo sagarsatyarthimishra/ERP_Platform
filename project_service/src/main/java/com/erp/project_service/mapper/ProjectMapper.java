@@ -54,6 +54,7 @@ public final class ProjectMapper {
                 .allowManualTimeLogs(e.isAllowManualTimeLogs())
                 .addedBy(e.getAddedBy())
                 .assignedEmployeeIds(e.getAssignedEmployeeIds())
+                .projectAdminId(e.getProjectAdminId())
                 .projectStatus(e.getProjectStatus() == null ? null : e.getProjectStatus().name())
                 .progressPercent(e.getProgressPercent())
                 .calculateProgressThroughTasks(e.isCalculateProgressThroughTasks())

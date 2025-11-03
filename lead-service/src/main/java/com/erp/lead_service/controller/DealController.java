@@ -28,6 +28,12 @@ public class DealController {
         return ResponseEntity.ok(dealService.getDealById(id, auth));
     }
 
+    @GetMapping("/lead/{leadid}")
+    public ResponseEntity<List<DealResponseDto>> getDealByLeadId(@PathVariable Long leadid,
+                                                   @RequestHeader(value = "Authorization", required = false) String auth) {
+        return ResponseEntity.ok(dealService.getDealByLeadId(leadid, auth));
+    }
+
     @GetMapping
     public ResponseEntity<List<DealResponseDto>> getAllDeals(@RequestHeader(value = "Authorization", required = false) String auth) {
         return ResponseEntity.ok(dealService.getAllDeals(auth));

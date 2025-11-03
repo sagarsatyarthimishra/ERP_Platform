@@ -69,11 +69,22 @@ public class DepartmentServiceImpl implements DepartmentService {
     @Override
     @Transactional
     public void delete(Long id) {
-        Department dep = repo.findById(id).orElseThrow(() -> new RuntimeException("Department not found"));
-        if (dep.getParentDepartment() != null) {
-            repo.deleteById(dep.getParentDepartment().getId());
+        Department dep = repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Department not found"));
+
+        // Find direct children and detach them
+        List<Department> children = repo.findByParentDepartment(dep);
+        if (!children.isEmpty()) {
+            for (Department child : children) {
+                child.setParentDepartment(null);
+            }
+            repo.saveAll(children);
         }
+
+        // Now safe to delete this dept
+        repo.delete(dep);
     }
+
 
     private DepartmentResponseDto map(Department d) {
         DepartmentResponseDto.DepartmentResponseDtoBuilder b = DepartmentResponseDto.builder()

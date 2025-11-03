@@ -349,4 +349,64 @@ public class ProjectServiceImpl implements ProjectService {
 
         return dto;
     }
+
+    //Project admin implementation
+    @Override
+    @Transactional
+    public void assignProjectAdmin(Long projectId, String userIdToMakeAdmin, String actor) {
+        Project p = projectRepository.findById(projectId)
+                .orElseThrow(() -> new NotFoundException("Project not found"));
+
+        // 1) ensure the user to be made admin is already assigned to the project
+        if (p.getAssignedEmployeeIds() == null || !p.getAssignedEmployeeIds().contains(userIdToMakeAdmin)) {
+            throw new IllegalArgumentException("User " + userIdToMakeAdmin + " is not assigned to project " + projectId);
+        }
+
+        String previousAdmin = p.getProjectAdminId();
+
+        // 2) if someone else is already admin, require explicit removal first
+        if (previousAdmin != null && !previousAdmin.equals(userIdToMakeAdmin)) {
+            throw new IllegalStateException("Project already has an admin (" + previousAdmin + "). Remove existing admin first before assigning a new one.");
+        }
+
+        // 3) set (idempotent if same user)
+        p.setProjectAdminId(userIdToMakeAdmin);
+        projectRepository.save(p);
+
+        activityService.record(projectId, actor, "PROJECT_ADMIN_ASSIGNED",
+                String.format("from=%s,to=%s", previousAdmin == null ? "NONE" : previousAdmin, userIdToMakeAdmin));
+
+        // notify new admin (best-effort)
+        try {
+            String title = "🛡️ Project Admin Assigned";
+            String message = String.format("You are now the admin for project '%s' (ID: %d).", p.getName(), projectId);
+            notificationHelper.sendBulkNotification(actor, List.of(userIdToMakeAdmin), title, message, "PROJECT_ADMIN_CHANGE");
+        } catch (Exception e) {
+            log.error("Failed to send project admin change notification: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void removeProjectAdmin(Long projectId, String actor) {
+        Project p = projectRepository.findById(projectId)
+                .orElseThrow(() -> new NotFoundException("Project not found"));
+
+        String previousAdmin = p.getProjectAdminId();
+        if (previousAdmin == null) return; // nothing to do
+
+        p.setProjectAdminId(null);
+        projectRepository.save(p);
+
+        activityService.record(projectId, actor, "PROJECT_ADMIN_REMOVED", previousAdmin);
+
+        try {
+            String title = "🛑 Removed as Project Admin";
+            String message = String.format("You are no longer the admin for project '%s' (ID: %d).", p.getName(), projectId);
+            notificationHelper.sendBulkNotification(actor, List.of(previousAdmin), title, message, "PROJECT_ADMIN_CHANGE");
+        } catch (Exception e) {
+            log.error("Failed to send admin removal notification: {}", e.getMessage());
+        }
+    }
+
 }

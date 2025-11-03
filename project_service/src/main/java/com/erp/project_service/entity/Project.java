@@ -79,6 +79,9 @@ public class Project extends BaseAuditable {
     @Column(name = "employee_id", length = 50)
     private Set<String> assignedEmployeeIds = new HashSet<>();
 
+    @Column(name = "project_admin_id")
+    private String projectAdminId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "project_status", length = 20)
     private ProjectStatus projectStatus = ProjectStatus.NOT_STARTED;

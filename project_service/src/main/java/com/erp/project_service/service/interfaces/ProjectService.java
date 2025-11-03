@@ -24,4 +24,9 @@ public interface ProjectService {
     void updateProgress(Long projectId, Integer percent, String actor);
     // metrics
     com.erp.project_service.dto.project.ProjectDto getProjectWithMetrics(Long projectId, String requesterId);
+
+    //Project Admin
+    void assignProjectAdmin(Long projectId, String userIdToMakeAdmin, String actor);
+    void removeProjectAdmin(Long projectId, String actor);
+
 }

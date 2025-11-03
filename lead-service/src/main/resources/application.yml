@@ -49,9 +49,9 @@ supabase:
   bucket: ${SUPABASE_BUCKET}
 
 employee-service:
-  url: http://localhost:8083
+  url: http://EMPLOYEE-SERVICE:8083
 client-service:
-  url: http://localhost:8084
+  url: http://CLIENT-SERVICE:8084
 
 logging:
   level:
