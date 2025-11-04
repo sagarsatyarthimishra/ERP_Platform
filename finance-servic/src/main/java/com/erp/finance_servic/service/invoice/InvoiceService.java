@@ -417,4 +417,27 @@ public class InvoiceService {
 
         emailService.send(to, subject, html);
     }
+
+    /**
+     * Return all invoices for a given clientId (no pagination).
+     */
+    @Transactional(readOnly = true)
+    public List<InvoiceResponse> getInvoicesByClientId(String clientId) {
+        return invoiceRepository.findByClientId(clientId)
+                .stream()
+                .map(this::mapToInvoiceResponse) // re-use existing mapper to include client/project meta
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Return all invoices for a given projectId (no pagination).
+     */
+    @Transactional(readOnly = true)
+    public List<InvoiceResponse> getInvoicesByProjectId(String projectId) {
+        return invoiceRepository.findByProjectId(projectId)
+                .stream()
+                .map(this::mapToInvoiceResponse)
+                .collect(Collectors.toList());
+    }
+
 }

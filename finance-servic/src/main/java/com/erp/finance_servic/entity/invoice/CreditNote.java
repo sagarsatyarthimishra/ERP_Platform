@@ -27,6 +27,11 @@ public class CreditNote {
     @JoinColumn(name = "invoice_id", nullable = false)
     private Invoice invoice;
 
+    // NEW: store clientId for quick lookups
+    @Column(name = "client_id", length = 255)
+    private String clientId;
+
+
     private String currency;
     private BigDecimal adjustment;
     private Boolean adjustmentPositive;

@@ -409,4 +409,16 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectDto> listProjectsByClient(String clientId) {
+        // find projects by clientId and enrich each dto
+        List<Project> projects = projectRepository.findByClientId(clientId);
+        return projects.stream()
+                .map(ProjectMapper::toDto)
+                .map(this::enrich)
+                .collect(Collectors.toList());
+    }
+
 }

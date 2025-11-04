@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ProjectRepository extends JpaRepository<Project, Long> {
@@ -25,4 +26,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     // ✅ ALTERNATIVE: Find project by ID and check if employee is assigned
     @Query("SELECT p FROM Project p WHERE p.id = :projectId AND :employeeId MEMBER OF p.assignedEmployeeIds")
     Optional<Project> findProjectIfEmployeeAssigned(@Param("projectId") Long projectId, @Param("employeeId") String employeeId);
+
+    // Simple find all projects for a given clientId (no pagination)
+
+    List<Project> findByClientId(String clientId);
+
 }

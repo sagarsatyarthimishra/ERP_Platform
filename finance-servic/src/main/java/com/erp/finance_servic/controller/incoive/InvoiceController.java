@@ -87,4 +87,25 @@ public class InvoiceController {
         // 202 Accepted to indicate side-effect triggered
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
+
+    /**
+     * Admin-only: get invoices for any client.
+     */
+    @GetMapping("/client/{clientId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<InvoiceResponse>> getInvoicesByClientForAdmin(@PathVariable String clientId) {
+        List<InvoiceResponse> responses = invoiceService.getInvoicesByClientId(clientId);
+        return ResponseEntity.ok(responses);
+    }
+
+    /**
+     * Admin-only: get invoices for any project.
+     */
+    @GetMapping("/project/{projectId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<InvoiceResponse>> getInvoicesByProjectForAdmin(@PathVariable String projectId) {
+        List<InvoiceResponse> responses = invoiceService.getInvoicesByProjectId(projectId);
+        return ResponseEntity.ok(responses);
+    }
+
 }

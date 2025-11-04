@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +22,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -204,5 +206,21 @@ public class EmployeeController {
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(result);
+    }
+
+
+    /**
+     * GET /api/employees/birthdays?date=2025-11-03
+     * If 'date' is omitted, today's date (server local) is used.
+     *
+     * Accessible to authenticated users. Change @PreAuthorize if you want admin-only.
+     */
+    @GetMapping("/birthdays")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> getBirthdays(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
+        List<EmployeeResponse> list = svc.getEmployeesWithBirthday(date);
+        return ResponseEntity.ok(list);
     }
 }

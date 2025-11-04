@@ -61,4 +61,23 @@ public class TimeLogController {
         String actor = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(svc.listByProject(projectId, actor));
     }
+
+
+    /**
+     * List timelogs for an employee
+     * GET /api/timelogs/employee/{employeeId}
+     *
+     * - Admin can view any employee's timelogs.
+     * - Employee can view their own timelogs (service enforces).
+     */
+    @GetMapping("/employee/{employeeId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> listByEmployee(@PathVariable String employeeId) {
+        try {
+            List<TimeLogDto> list = svc.listByEmployee(employeeId);
+            return ResponseEntity.ok(list);
+        } catch (Exception e) {
+            return ResponseEntity.status(403).body("Failed to fetch timelogs: " + e.getMessage());
+        }
+    }
 }

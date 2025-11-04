@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface EmployeeService {
@@ -27,4 +28,6 @@ public interface EmployeeService {
 
     //Search employee for chat
     List<EmployeeResponse> searchEmployees(String query);
+
+    List<EmployeeResponse> getEmployeesWithBirthday(LocalDate date);
 }

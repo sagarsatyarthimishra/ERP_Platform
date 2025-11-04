@@ -72,4 +72,14 @@ public class CreditNoteController {
 
         return ResponseEntity.ok(creditNoteService.getAll());
     }
+
+    /**
+     * Admin-only: get credit notes for any client.
+     */
+    @GetMapping("/credit-notes/client/{clientId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<CreditNoteResponse>> getCreditNotesByClientForAdmin(@PathVariable String clientId) {
+        List<CreditNoteResponse> list = creditNoteService.getCreditNotesByClientId(clientId);
+        return ResponseEntity.ok(list);
+    }
 }

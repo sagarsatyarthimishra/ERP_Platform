@@ -104,4 +104,15 @@ public class AdminTaskController {
         return ResponseEntity.ok(taskEnricher.enrichMany(list, actor));
     }
 
+    @GetMapping("/employee/{employeeId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> listTasksForEmployee(@PathVariable String employeeId) {
+        try {
+            List<TaskDto> tasks = taskService.listAssignedTo(employeeId);
+            return ResponseEntity.ok(tasks);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Failed to fetch tasks: " + e.getMessage());
+        }
+    }
+
 }

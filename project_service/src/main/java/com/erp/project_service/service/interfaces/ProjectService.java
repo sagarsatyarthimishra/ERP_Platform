@@ -29,4 +29,6 @@ public interface ProjectService {
     void assignProjectAdmin(Long projectId, String userIdToMakeAdmin, String actor);
     void removeProjectAdmin(Long projectId, String actor);
 
+    List<ProjectDto> listProjectsByClient(String clientId);
+
 }

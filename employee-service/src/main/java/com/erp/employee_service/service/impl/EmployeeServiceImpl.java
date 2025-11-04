@@ -1092,6 +1092,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
@@ -2117,6 +2118,35 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         return employees.stream()
                 .map(this::map)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Return list of employees whose birthday is on the provided date.
+     * If date is null, uses LocalDate.now().
+     */
+    @Override
+    public List<EmployeeResponse> getEmployeesWithBirthday(LocalDate date) {
+        LocalDate target = date == null ? LocalDate.now() : date;
+        int month = target.getMonthValue();
+        int day = target.getDayOfMonth();
+
+        List<Employee> employees;
+        try {
+            employees = repo.findByBirthdayMonthAndDay(month, day);
+        } catch (Exception ex) {
+            // Fallback: some DB / JPA combinations might not support MONTH/DAY in JPQL.
+            // In that case fetch all and filter in-memory.
+            log.warn("findByBirthdayMonthAndDay failed (falling back to in-memory filter): {}", ex.getMessage());
+            employees = repo.findAll().stream()
+                    .filter(e -> e.getBirthday() != null &&
+                            e.getBirthday().getMonthValue() == month &&
+                            e.getBirthday().getDayOfMonth() == day)
+                    .collect(Collectors.toList());
+        }
+
+        return employees.stream()
+                .map(this::map) // existing mapper method that returns EmployeeResponse
                 .collect(Collectors.toList());
     }
 

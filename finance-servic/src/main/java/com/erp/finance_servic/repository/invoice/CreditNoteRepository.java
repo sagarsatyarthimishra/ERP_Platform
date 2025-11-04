@@ -18,4 +18,7 @@ public interface CreditNoteRepository extends JpaRepository<CreditNote, Long> {
     List<CreditNote> findByInvoiceId(Long invoiceId);
 
     boolean existsByCreditNoteNumber(String creditNoteNumber);
+    List<CreditNote> findByInvoiceClientId(String clientId);
+
+    List<CreditNote> findByClientId(String clientId);
 }

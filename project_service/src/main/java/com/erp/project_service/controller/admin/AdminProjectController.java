@@ -207,4 +207,32 @@ public class AdminProjectController {
         List<ProjectDto> list = projectService.getAll();
         return ResponseEntity.ok(enricher.enrichMany(list, SecurityUtils.getCurrentUserId()));
     }
+
+    @GetMapping("/employee/{employeeId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> listProjectsForEmployee(
+            @PathVariable String employeeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        try {
+            List<ProjectDto> projects = projectService.listProjectsForEmployee(employeeId, page, size);
+            return ResponseEntity.ok(projects);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Failed to fetch projects: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/client/{clientId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<ProjectDto>> listProjectsByClient(@PathVariable String clientId) {
+        try {
+            List<ProjectDto> projects = projectService.listProjectsByClient(clientId);
+            // reuse existing enricher to attach client/employee meta + files
+            return ResponseEntity.ok(enricher.enrichMany(projects, SecurityUtils.getCurrentUserId()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).build();
+        }
+    }
+
 }

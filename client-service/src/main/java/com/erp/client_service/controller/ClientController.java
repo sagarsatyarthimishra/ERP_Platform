@@ -10,6 +10,7 @@ import com.erp.client_service.util.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -30,6 +31,9 @@ public class ClientController {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final ClientRepository clientRepository;
+    // imports: @Value etc.
+    @Value("${internal.api.key}")
+    private String expectedInternalApiKey;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -112,5 +116,27 @@ public class ClientController {
         }
 
         return clientRepository.findByEmail(email).isPresent();
+    }
+
+    @GetMapping("/internal/client/{clientId}")
+    public ResponseEntity<ClientResponseDto> getClientByIdInternal(
+            @PathVariable String clientId,
+            @RequestHeader("X-Internal-Api-Key") String internalApiKey
+    ) {
+        if (internalApiKey == null || !internalApiKey.equals(expectedInternalApiKey)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        Client client = clientRepository.findByClientId(clientId)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+
+        ClientResponseDto dto = ClientResponseDto.builder()
+                .clientId(client.getClientId())
+                .name(client.getName())
+                .profilePictureUrl(client.getProfilePictureUrl()) //
+                // add all other fields you need in full DTO
+                .build();
+
+        return ResponseEntity.ok(dto);
     }
 }

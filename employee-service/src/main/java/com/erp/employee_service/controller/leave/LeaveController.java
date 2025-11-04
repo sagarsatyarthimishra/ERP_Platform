@@ -1,6 +1,9 @@
 package com.erp.employee_service.controller.leave;
 
 import com.erp.employee_service.dto.leave.*;
+import com.erp.employee_service.entity.Employee;
+import com.erp.employee_service.exception.ResourceNotFoundException;
+import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.leave.LeaveService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +27,7 @@ public class LeaveController {
 
     private final LeaveService leaveService;
     private final ObjectMapper objectMapper;
+    private final EmployeeRepository employeeRepository;
 
 @PostMapping(value = "/apply", consumes = "multipart/form-data")
 public ResponseEntity<?> applyLeave(
@@ -108,6 +112,17 @@ public ResponseEntity<?> applyLeave(
             @PathVariable Long documentId) {
         leaveService.deleteLeaveDocument(leaveId, documentId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/employee/{employeeId}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<LeaveResponseDto>> getLeavesForEmployee(@PathVariable String employeeId) {
+        // validate employee exists (better UX than returning empty)
+        Employee emp = employeeRepository.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + employeeId));
+
+        List<LeaveResponseDto> leaves = leaveService.getMyLeaves(employeeId);
+        return ResponseEntity.ok(leaves);
     }
 
 }

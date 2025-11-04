@@ -5,6 +5,7 @@ import com.erp.finance_servic.client.ProjectServiceClient;
 import com.erp.finance_servic.dto.invoice.response.ClientResponse;
 import com.erp.finance_servic.dto.invoice.response.ProjectResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ExternalServiceClient {
 
     private final ProjectServiceClient projectServiceClient;
@@ -24,44 +26,79 @@ public class ExternalServiceClient {
         try {
             return projectServiceClient.getProjectById(projectId, internalApiKey);
         } catch (Exception e) {
+            log.error("Failed to fetch project by id {} : {}", projectId, e.getMessage(), e);
             throw new RuntimeException("Failed to fetch project details: " + e.getMessage(), e);
         }
     }
 
+    /**
+     * Get client meta by clientId.
+     * 1) Try internal endpoint /internal/client/{clientId}
+     * 2) If partial result -> fallback to searchClients(search=clientId)
+     *    - Prefer exact clientId match from search results
+     *    - Else prefer first non-partial (rich) entry
+     *    - Else return first search result
+     */
     public ClientResponse getClientById(String clientId) {
+        if (clientId == null) {
+            throw new IllegalArgumentException("clientId must not be null");
+        }
+
         try {
-            // First try the simple endpoint (may return minimal fields)
-            ClientResponse client = clientServiceClient.getClientById(clientId, internalApiKey);
+            // Primary call: internal endpoint (authoritative)
+            ClientResponse client = clientServiceClient.getClientByIdInternal(clientId, internalApiKey);
+            log.debug("Primary client fetch for id {} -> partial? {} -> {}", clientId, isPartial(client), client);
 
-            // If the returned object seems partial (no email/companyName/mobile), try search endpoint as fallback
-            boolean partial = (client.getEmail() == null || client.getEmail().isBlank())
-                    && (client.getCompanyName() == null || client.getCompanyName().isBlank())
-                    && (client.getMobile() == null || client.getMobile().isBlank());
-
-            if (!partial) {
+            // if primary result is complete enough, return it
+            if (!isPartial(client)) {
                 return client;
             }
 
-            // Fallback: call search endpoint and find matching clientId
+            // fallback: search
+            log.warn("Client {} returned partial data, invoking search fallback", clientId);
             List<ClientResponse> list = clientServiceClient.searchClients(clientId, null, internalApiKey);
-            if (list != null && !list.isEmpty()) {
-                // try to find exact match by clientId (some DTOs include clientId field)
-                for (ClientResponse c : list) {
-                    // If there is a clientId property in DTO, compare; else use name/email heuristics
-                    // Many client DTOs include email/company so pick the first non-empty with more details
-                    if ((c.getEmail() != null && !c.getEmail().isBlank())
-                            || (c.getCompanyName() != null && !c.getCompanyName().isBlank())) {
-                        return c;
-                    }
-                }
-                // if none with richer details, return first as last resort
-                return list.get(0);
+
+            if (list == null || list.isEmpty()) {
+                log.warn("Search fallback returned empty for '{}', returning primary (partial) result", clientId);
+                return client;
             }
 
-            // else return the initial minimal client (at least name)
-            return client;
+            // 1) prefer exact clientId match (case-insensitive)
+            for (ClientResponse c : list) {
+                if (c == null) continue;
+                if (c.getClientId() != null && c.getClientId().equalsIgnoreCase(clientId)) {
+                    log.debug("Search fallback: found exact clientId match for {} -> {}", clientId, c);
+                    return c;
+                }
+            }
+
+            // 2) prefer first 'rich' (non-partial) entry
+            for (ClientResponse c : list) {
+                if (c == null) continue;
+                if (!isPartial(c)) {
+                    log.debug("Search fallback: found non-partial result for {} -> {}", clientId, c);
+                    return c;
+                }
+            }
+
+            // 3) last resort: return first element
+            log.debug("Search fallback: no exact/rich match; returning first search result for {} -> {}", clientId, list.get(0));
+            return list.get(0);
+
         } catch (Exception e) {
+            log.error("Failed to fetch client details for id {}: {}", clientId, e.getMessage(), e);
             throw new RuntimeException("Failed to fetch client details: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Consider a client 'partial' if core contact/company fields are missing.
+     */
+    private boolean isPartial(ClientResponse client) {
+        if (client == null) return true;
+        boolean noEmail = (client.getEmail() == null || client.getEmail().isBlank());
+        boolean noCompany = (client.getCompanyName() == null || client.getCompanyName().isBlank());
+        boolean noMobile = (client.getMobile() == null || client.getMobile().isBlank());
+        return noEmail && noCompany && noMobile;
     }
 }

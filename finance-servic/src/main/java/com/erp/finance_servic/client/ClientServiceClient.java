@@ -11,12 +11,14 @@ import java.util.List;
 
 @FeignClient(name = "client-service", path = "/clients")
 public interface ClientServiceClient {
+//
+//    @GetMapping("/client/{clientId}")
+//    ClientResponse getClientById(
+//            @PathVariable String clientId);
+    @GetMapping("/internal/client/{clientId}")
+    ClientResponse getClientByIdInternal(@PathVariable String clientId,
+                                     @RequestHeader("X-Internal-Api-Key") String internalApiKey);
 
-    @GetMapping("/client/{clientId}")
-    ClientResponse getClientById(
-            @PathVariable String clientId,
-            @RequestHeader("X-Internal-Api-Key") String internalApiKey
-    );
 
     /**
      * Search/list endpoint. We call this as fallback to obtain full client DTOs.
