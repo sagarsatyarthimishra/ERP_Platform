@@ -3,6 +3,7 @@ package com.erp.finance_servic.service.invoice;
 import com.erp.finance_servic.dto.invoice.request.InvoiceCreateRequest;
 import com.erp.finance_servic.dto.invoice.request.InvoiceUpdateRequest;
 import com.erp.finance_servic.dto.invoice.response.InvoiceResponse;
+import com.erp.finance_servic.dto.invoice.response.UnpaidInvoiceStatsDto;
 import com.erp.finance_servic.dto.storage.FileMetaDto;
 import com.erp.finance_servic.entity.invoice.Invoice;
 import com.erp.finance_servic.entity.invoice.InvoiceStatus;
@@ -168,24 +169,43 @@ public class InvoiceService {
         return invoice;
     }
 
+//    @Transactional
+//    public void markInvoiceAsPaid(String id) {
+//        Invoice invoice = invoiceRepository.findByInvoiceNumber(id)
+//                .orElseThrow(() -> new RuntimeException("Invoice not found"));
+//
+//        if (invoice.getStatus() != InvoiceStatus.UNPAID) {
+//            throw new IllegalStateException("Only unpaid invoices can be marked as paid");
+//        }
+//
+//        // Ensure amounts are up to date
+//        invoice = recalculateInvoice(invoice);
+//
+//        if (invoice.getUnpaidAmount() == null || invoice.getUnpaidAmount().compareTo(java.math.BigDecimal.ZERO) != 0) {
+//            throw new IllegalStateException("Invoice unpaid amount must be zero to mark as paid");
+//        }
+//
+//        invoice.setStatus(InvoiceStatus.PAID);
+//        invoiceRepository.save(invoice);
+//    }
+
+
+//    @Transactional
+//    public void markInvoiceAsPaid(String id) {
+//        Invoice invoice = invoiceRepository.findByInvoiceNumber(id)
+//                .orElseThrow(() -> new RuntimeException("Invoice not found"));
+//
+//        if (invoice.getStatus() != null) invoice.setStatus(InvoiceStatus.PAID);
+//        invoiceRepository.save(invoice);
+//    }
+
     @Transactional
     public void markInvoiceAsPaid(String id) {
-        Invoice invoice = invoiceRepository.findByInvoiceNumber(id)
-                .orElseThrow(() -> new RuntimeException("Invoice not found"));
+        int updatedRows = invoiceRepository.updateStatusByInvoiceNumber(id, InvoiceStatus.PAID);
 
-        if (invoice.getStatus() != InvoiceStatus.UNPAID) {
-            throw new IllegalStateException("Only unpaid invoices can be marked as paid");
+        if (updatedRows == 0) {
+            throw new RuntimeException("Invoice not found with number: " + id);
         }
-
-        // Ensure amounts are up to date
-        invoice = recalculateInvoice(invoice);
-
-        if (invoice.getUnpaidAmount() == null || invoice.getUnpaidAmount().compareTo(java.math.BigDecimal.ZERO) != 0) {
-            throw new IllegalStateException("Invoice unpaid amount must be zero to mark as paid");
-        }
-
-        invoice.setStatus(InvoiceStatus.PAID);
-        invoiceRepository.save(invoice);
     }
 
     /*****************
@@ -212,8 +232,8 @@ public class InvoiceService {
     }
 
     @Transactional
-    public void deleteInvoiceFile(Long invoiceId, String fileUrl) {
-        Invoice invoice = invoiceRepository.findById(invoiceId)
+    public void deleteInvoiceFile(String invoiceId, String fileUrl) {
+        Invoice invoice = invoiceRepository.findByInvoiceNumber(invoiceId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found"));
 
         String key = extractPathFromPublicUrl(fileUrl);
@@ -252,17 +272,67 @@ public class InvoiceService {
         }
     }
 
+//    private InvoiceResponse mapToInvoiceResponse(Invoice invoice) {
+//        var client = externalServiceClient.getClientById(invoice.getClientId());
+//        var project = externalServiceClient.getProjectById(invoice.getProjectId());
+//
+//        return InvoiceResponse.builder()
+//                .id(invoice.getId())
+//                .invoiceNumber(invoice.getInvoiceNumber())
+//                .invoiceDate(invoice.getInvoiceDate())
+//                .currency(invoice.getCurrency())
+//                .client(client)
+//                .project(project)
+//                .projectBudget(invoice.getProjectBudget())
+//                .status(invoice.getStatus() != null ? invoice.getStatus().name() : null)
+//                .amount(invoice.getAmount())
+//                .tax(invoice.getTax())
+//                .discount(invoice.getDiscount())
+//                .total(invoice.getTotal())
+//                .amountInWords(invoice.getAmountInWords())
+//                .notes(invoice.getNotes())
+//                .fileUrls(invoice.getFileUrls())
+//                .paidAmount(invoice.getPaidAmount())
+//                .unpaidAmount(invoice.getUnpaidAmount())
+//                .adjustment(invoice.getAdjustment())
+//                .createdAt(invoice.getCreatedAt())
+//                .build();
+//    }
+
     private InvoiceResponse mapToInvoiceResponse(Invoice invoice) {
-        var client = externalServiceClient.getClientById(invoice.getClientId());
-        var project = externalServiceClient.getProjectById(invoice.getProjectId());
+        // local logger so this method is safe even if the class has no @Slf4j
+        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(InvoiceService.class);
+
+        com.erp.finance_servic.dto.invoice.response.ClientResponse client = null;
+        com.erp.finance_servic.dto.invoice.response.ProjectResponse project = null;
+
+        // safe client fetch
+        try {
+            if (invoice.getClientId() != null && !invoice.getClientId().isBlank()) {
+                client = externalServiceClient.getClientById(invoice.getClientId());
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch client {} for invoice {}: {}", invoice.getClientId(), invoice.getInvoiceNumber(), e.getMessage());
+            // leave client as null (caller/consumer should handle nulls)
+        }
+
+        // safe project fetch
+        try {
+            if (invoice.getProjectId() != null && !invoice.getProjectId().isBlank()) {
+                project = externalServiceClient.getProjectById(invoice.getProjectId());
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch project {} for invoice {}: {}", invoice.getProjectId(), invoice.getInvoiceNumber(), e.getMessage());
+            // leave project as null
+        }
 
         return InvoiceResponse.builder()
                 .id(invoice.getId())
                 .invoiceNumber(invoice.getInvoiceNumber())
                 .invoiceDate(invoice.getInvoiceDate())
                 .currency(invoice.getCurrency())
-                .client(client)
-                .project(project)
+                .client(client)                // may be null if fetch failed
+                .project(project)              // may be null if fetch failed
                 .projectBudget(invoice.getProjectBudget())
                 .status(invoice.getStatus() != null ? invoice.getStatus().name() : null)
                 .amount(invoice.getAmount())
@@ -438,6 +508,50 @@ public class InvoiceService {
                 .stream()
                 .map(this::mapToInvoiceResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public UnpaidInvoiceStatsDto getUnpaidInvoiceStatsByClient(String clientId) {
+        if (clientId == null || clientId.isBlank()) {
+            return UnpaidInvoiceStatsDto.builder()
+                    .unpaidInvoiceCount(0L)
+                    .totalUnpaidAmount(BigDecimal.ZERO)
+                    .build();
+        }
+
+        // Load invoices for the client (you already have findByClientId)
+        List<Invoice> invoices = invoiceRepository.findByClientId(clientId);
+
+        if (invoices == null || invoices.isEmpty()) {
+            return UnpaidInvoiceStatsDto.builder()
+                    .unpaidInvoiceCount(0L)
+                    .totalUnpaidAmount(BigDecimal.ZERO)
+                    .build();
+        }
+
+        long count = 0L;
+        BigDecimal totalUnpaid = BigDecimal.ZERO;
+
+        for (Invoice inv : invoices) {
+            try {
+                // Ensure totals/unpaid are up-to-date for each invoice
+                Invoice recalculated = recalculateInvoice(inv);
+
+                if (recalculated.getStatus() == InvoiceStatus.UNPAID) {
+                    count++;
+                    BigDecimal u = recalculated.getUnpaidAmount() == null ? BigDecimal.ZERO : recalculated.getUnpaidAmount();
+                    totalUnpaid = totalUnpaid.add(u);
+                }
+            } catch (Exception ex) {
+                // Best-effort: skip problematic invoices but continue counting others
+                System.err.println("Failed to process invoice for stats: " + inv.getInvoiceNumber() + " -> " + ex.getMessage());
+            }
+        }
+
+        return UnpaidInvoiceStatsDto.builder()
+                .unpaidInvoiceCount(count)
+                .totalUnpaidAmount(totalUnpaid.setScale(2, java.math.RoundingMode.HALF_EVEN))
+                .build();
     }
 
 }

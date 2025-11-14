@@ -23,6 +23,7 @@ public final class TaskMapper {
                 .milestoneId(r.getMilestoneId())
                 .priority(r.getPriority() == null ? TaskPriority.MEDIUM : TaskPriority.valueOf(r.getPriority()))
                 .isPrivate(r.getIsPrivate() != null && r.getIsPrivate())
+                .timeEstimate(r.getTimeEstimate())
                 .timeEstimateMinutes(r.getTimeEstimateMinutes())
                 .isDependent(r.getIsDependent() != null && r.getIsDependent())
                 .dependentTaskId(r.getDependentTaskId())
@@ -55,6 +56,7 @@ public final class TaskMapper {
         d.setMilestoneId(e.getMilestoneId());
         d.setPriority(e.getPriority() == null ? null : e.getPriority().name());
         d.setIsPrivate(e.isPrivate());
+        d.setTimeEstimate(e.getTimeEstimate());
         d.setTimeEstimateMinutes(e.getTimeEstimateMinutes());
         d.setIsDependent(e.isDependent());
         d.setDependentTaskId(e.getDependentTaskId());
@@ -79,6 +81,7 @@ public final class TaskMapper {
                 .milestoneId(req.getMilestoneId())
                 .priority(req.getPriority() == null ? TaskPriority.MEDIUM : TaskPriority.valueOf(req.getPriority()))
                 .isPrivate(req.getIsPrivate() != null && req.getIsPrivate())
+                .timeEstimate(req.getTimeEstimate())
                 .timeEstimateMinutes(req.getTimeEstimateMinutes())
                 .isDependent(req.getIsDependent() != null && req.getIsDependent())
                 .dependentTaskId(req.getDependentTaskId())

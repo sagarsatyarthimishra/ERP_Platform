@@ -2,17 +2,20 @@ package com.erp.lead_service.service;
 
 import com.erp.lead_service.client.EmployeeServiceClient;
 import com.erp.lead_service.client.ClientServiceClient;
-import com.erp.lead_service.dto.BulkDealOpsDto;
-import com.erp.lead_service.dto.CommentRequestDto;
-import com.erp.lead_service.dto.CommentResponseDto;
-import com.erp.lead_service.dto.EmployeeMetaDto;
+import com.erp.lead_service.dto.*;
+import com.erp.lead_service.dto.Import.DealImport;
+import com.erp.lead_service.dto.Import.ImportResult;
 import com.erp.lead_service.dto.deal.DealRequestDto;
 import com.erp.lead_service.dto.deal.DealFollowupDto;
 
+import java.io.InputStream;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.stream.Collectors;
 
 import com.erp.lead_service.dto.deal.DealResponseDto;
+import com.erp.lead_service.dto.deal.DealStatsDto;
 import com.erp.lead_service.entity.*;
 import com.erp.lead_service.event.LeadAutoConvertEvent;
 import com.erp.lead_service.exception.ResourceNotFoundException;
@@ -23,9 +26,13 @@ import com.erp.lead_service.util.JwtUtil;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
 
@@ -40,6 +47,8 @@ public class DealServiceImpl implements DealService {
     private final EmployeeServiceClient employeeClient;
     private final JwtUtil jwtUtil;
     private final ClientServiceClient clientClient;
+    private final PriorityRepository priorityRepository;
+
 
     private final DealTagRepository dealTagRepository;
     private final DealCommentRepository dealCommentRepository;
@@ -122,8 +131,27 @@ public class DealServiceImpl implements DealService {
         // agent & watchers meta
         dto.setDealAgentMeta(buildEmployeeMeta(deal.getDealAgent(), authHeader));
         dto.setDealWatchersMeta(buildEmployeesMeta(deal.getDealWatchers(), authHeader));
+        dto.setPriority(loadPriorityForDeal(id));
+
 
         return dto;
+    }
+    private PriorityDto loadPriorityForDeal(Long dealId) {
+        try {
+            List<Priority> priorities = priorityRepository.findByDealId(dealId);
+            if (priorities == null || priorities.isEmpty()) return null;
+            Priority p = priorities.get(0); // service currently stores only one per deal
+            PriorityDto d = new PriorityDto();
+            d.setId(p.getId());
+            d.setStatus(p.getStatus());
+            d.setColor(p.getColor());
+            d.setDealId(p.getDeal() != null ? p.getDeal().getId() : null);
+            d.setIsGlobal(Boolean.TRUE.equals(p.getIsGlobal()));
+            return d;
+        } catch (Exception e) {
+            log.warn("Unable to load priority for deal {}: {}", dealId, e.getMessage());
+            return null;
+        }
     }
 
     @Override
@@ -144,6 +172,8 @@ public class DealServiceImpl implements DealService {
 
             dto.setDealAgentMeta(buildEmployeeMeta(deal.getDealAgent(), authHeader));
             dto.setDealWatchersMeta(buildEmployeesMeta(deal.getDealWatchers(), authHeader));
+            // NEW: attach priority so GET /deals returns priority for each deal
+            dto.setPriority(loadPriorityForDeal(id));
 
             return dto;
         }).collect(Collectors.toList());
@@ -229,6 +259,8 @@ public class DealServiceImpl implements DealService {
 
             dto.setDealAgentMeta(buildEmployeeMeta(deal.getDealAgent(), auth));
             dto.setDealWatchersMeta(buildEmployeesMeta(deal.getDealWatchers(), auth));
+            // NEW: attach priority so GET /deals returns priority for each deal
+            dto.setPriority(loadPriorityForDeal(id));
 
             return dto;
         }).collect(Collectors.toList());
@@ -370,5 +402,219 @@ public class DealServiceImpl implements DealService {
                     d.setCreatedAt(f.getCreatedAt());
                     return d;
                 }).collect(Collectors.toList());
+    }
+
+    //Importing deals
+
+    @Override
+    @Transactional
+    public List<ImportResult> importDealsFromCsv(MultipartFile file, String authHeader) {
+        List<ImportResult> results = new ArrayList<>();
+        if (file == null || file.isEmpty()) return results;
+
+        String token = extractToken(authHeader);
+        // we will reuse createDeal(...) so permissions/employee validation remains consistent
+
+        try (InputStream in = file.getInputStream();
+             var reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
+
+            CSVParser parser = CSVFormat.DEFAULT
+                    .withFirstRecordAsHeader()
+                    .withTrim(false) // we'll trim per-value
+                    .parse(reader);
+
+            // Build normalized header map: normalizedKey -> actual header name in CSV
+            Map<String, String> headerMap = new HashMap<>();
+            for (String h : parser.getHeaderMap().keySet()) {
+                if (h == null) continue;
+                headerMap.put(normalizeHeaderKey(h), h);
+            }
+
+            // iterate records
+            for (CSVRecord record : parser) {
+                int rowNum = (int) record.getRecordNumber() + 1; // header + data rows counting
+                try {
+                    DealImport imp = mapRecordToDealImport(record, headerMap);
+
+                    // normalize and validate
+                    String title = safeTrim(imp.getTitle());
+                    if (title == null || title.isBlank()) {
+                        results.add(new ImportResult(rowNum, "SKIPPED", "Missing title", null));
+                        continue;
+                    }
+
+                    // parse value (optional)
+                    Double value = null;
+                    if (imp.getValue() != null && !imp.getValue().isBlank()) {
+                        try {
+                            String v = imp.getValue().replaceAll("[^0-9.\\-]", "");
+                            if (!v.isBlank()) value = Double.parseDouble(v);
+                        } catch (NumberFormatException nfe) {
+                            results.add(new ImportResult(rowNum, "ERROR", "Invalid value: " + imp.getValue(), null));
+                            continue;
+                        }
+                    }
+
+                    // parse expectedCloseDate (optional) - try ISO then d/M/yyyy
+                    LocalDate expected = null;
+                    if (imp.getExpectedCloseDate() != null && !imp.getExpectedCloseDate().isBlank()) {
+                        String d = imp.getExpectedCloseDate().trim();
+                        try {
+                            expected = LocalDate.parse(d, DateTimeFormatter.ISO_LOCAL_DATE);
+                        } catch (Exception e1) {
+                            try {
+                                expected = LocalDate.parse(d, DateTimeFormatter.ofPattern("d/M/yyyy"));
+                            } catch (Exception e2) {
+                                results.add(new ImportResult(rowNum, "ERROR", "Invalid date: " + d, null));
+                                continue;
+                            }
+                        }
+                    }
+
+                    // find lead by name (case-insensitive)
+                    String leadName = safeTrim(imp.getLeadName());
+                    if (leadName == null || leadName.isBlank()) {
+                        results.add(new ImportResult(rowNum, "SKIPPED", "Missing lead name", null));
+                        continue;
+                    }
+
+                    var leadOpt = leadRepository.findByNameIgnoreCase(leadName);
+                    if (leadOpt.isEmpty()) {
+                        results.add(new ImportResult(rowNum, "SKIPPED", "Lead not found: " + leadName, null));
+                        continue;
+                    }
+                    var lead = leadOpt.get();
+
+                    // duplicate check: title (ignore-case) + lead.id
+                    boolean dup = dealRepository.existsByTitleIgnoreCaseAndLeadId(title, lead.getId());
+                    if (dup) {
+                        results.add(new ImportResult(rowNum, "SKIPPED", "Duplicate deal (title + lead)", null));
+                        continue;
+                    }
+
+                    // Build DealRequestDto and call existing createDeal
+                    com.erp.lead_service.dto.deal.DealRequestDto dto = new com.erp.lead_service.dto.deal.DealRequestDto();
+                    dto.setTitle(title);
+                    dto.setValue(value);
+                    dto.setDealStage(safeTrim(imp.getDealStage()));
+                    dto.setPipeline(safeTrim(imp.getPipeline()));
+                    dto.setExpectedCloseDate(expected);
+                    dto.setLeadId(lead.getId());
+                    // Note: createDeal will validate dealAgent/dealWatchers if provided. We don't set agent/watchers here.
+
+                    com.erp.lead_service.dto.deal.DealResponseDto created = createDeal(dto, authHeader);
+                    results.add(new ImportResult(rowNum, "CREATED", null, created.getId()));
+
+                } catch (Exception e) {
+                    results.add(new ImportResult(rowNum, "ERROR", "Unhandled: " + safeMessage(e), null));
+                }
+            }
+
+        } catch (Exception ex) {
+            results.add(new ImportResult(0, "ERROR", "Failed to parse file: " + safeMessage(ex), null));
+        }
+
+        return results;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DealStatsDto getGlobalDealStats(String authHeader) {
+        // Restrict to admins (reuse jwt util)
+        String token = extractToken(authHeader);
+        if (!jwtUtil.isAdmin(token)) {
+            throw new UnauthorizedAccessException("Only admins can access global deal stats");
+        }
+
+        Long total = 0L;
+        Long wins = 0L;
+        try {
+            total = dealRepository.countAllDeals();
+            wins = dealRepository.countAllWins();
+        } catch (Exception ex) {
+            log.warn("Repo count query failed, falling back to list scan: {}", ex.getMessage());
+            List<Deal> all = dealRepository.findAll();
+            total = (long) all.size();
+            wins = all.stream().filter(d -> d.getDealStage() != null && "win".equalsIgnoreCase(d.getDealStage())).count();
+        }
+
+        return DealStatsDto.builder()
+                .totalDeals(total == null ? 0L : total)
+                .convertedDeals(wins == null ? 0L : wins)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteDeal(Long id, String authHeader) {
+        if (!jwtUtil.isAdmin(extractToken(authHeader))) {
+            throw new UnauthorizedAccessException("Only admins can delete deals");
+        }
+
+
+        if (!dealRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Deal not found with ID: " + id);
+        }
+
+
+// Optionally cleanup child entities related to deal (comments, tags, followups, documents, employees)
+        try {
+            dealCommentRepository.deleteByDealId(id);
+        } catch (Exception e) {
+            log.warn("Failed to delete comments for deal {}: {}", id, e.getMessage());
+        }
+        try { dealTagRepository.deleteByDealId(id); } catch (Exception ignored) {}
+        try { dealEmployeeRepository.deleteByDealId(id); } catch (Exception ignored) {}
+        try { dealFollowupRepository.deleteByDealId(id); } catch (Exception ignored) {}
+        try { dealDocumentRepository.deleteByDealId(id); } catch (Exception ignored) {}
+
+
+        dealRepository.deleteById(id);
+        log.info("Deleted deal with id {}", id);
+    }
+
+
+    /* ----------------- helper methods ----------------- */
+
+    private static String normalizeHeaderKey(String header) {
+        if (header == null) return "";
+        return header.trim().toLowerCase().replaceAll("\\s+","");
+    }
+
+    private static String safeTrim(String s) {
+        return s == null ? null : s.trim();
+    }
+
+    /**
+     * Map CSVRecord into DealImport using headerMap with tolerant keys (case-insensitive, spaces ignored)
+     */
+    private DealImport mapRecordToDealImport(CSVRecord rec, Map<String, String> headerMap) {
+        DealImport imp = new DealImport();
+
+        java.util.function.Function<String[], String> val = (keys) -> {
+            for (String k : keys) {
+                String nk = normalizeHeaderKey(k);
+                String actual = headerMap.get(nk);
+                if (actual != null && rec.isMapped(actual)) {
+                    String v = rec.get(actual);
+                    if (v != null) return v.trim();
+                }
+            }
+            return null;
+        };
+
+        imp.setTitle(val.apply(new String[]{"title","deal name","name"}));
+        imp.setValue(val.apply(new String[]{"value","deal value","amount"}));
+        imp.setDealStage(val.apply(new String[]{"dealstage","stage"}));
+        imp.setLeadName(val.apply(new String[]{"leadname","lead name","lead","lead_name","lead_name"}));
+        imp.setExpectedCloseDate(val.apply(new String[]{"expectedclosedate","expected close date","close date","expected_close_date"}));
+        imp.setPipeline(val.apply(new String[]{"pipeline","pipelines"}));
+
+        return imp;
+    }
+
+    private static String safeMessage(Exception e) {
+        if (e == null) return "";
+        return e.getMessage() == null ? e.toString() : e.getMessage();
     }
 }

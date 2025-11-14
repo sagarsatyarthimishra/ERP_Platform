@@ -9,8 +9,8 @@ spring:
       max-request-size: 10MB
   datasource:
     url: ${DB_URL_EMPLOYEE}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${user}
+    password: ${password}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:

@@ -34,6 +34,12 @@ public class DealMapper {
         dto.setDealAgent(deal.getDealAgent());
         dto.setDealWatchers(deal.getDealWatchers());
         dto.setLeadId(deal.getLead() != null ? deal.getLead().getId() : null);
+        // NEW: set leadName and leadMobile if lead present
+        if (deal.getLead() != null) {
+            dto.setLeadName(deal.getLead().getName());
+            // adjust field name if your Lead entity uses different getter (e.g., getMobileNumber)
+            dto.setLeadMobile(deal.getLead().getMobileNumber());
+        }
         dto.setPipeline(deal.getPipeline());
         dto.setDealCategory(deal.getDealCategory());
         dto.setCreatedAt(deal.getCreatedAt());

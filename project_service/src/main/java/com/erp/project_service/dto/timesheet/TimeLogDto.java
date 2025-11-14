@@ -12,6 +12,7 @@ import java.util.List;
 public class TimeLogDto {
     private Long id;
     private Long projectId;
+    private String projectShortCode; // ✅ NEW FIELD
     private Long taskId;
     private String employeeId;
     private List<EmployeeMetaDto> employees;

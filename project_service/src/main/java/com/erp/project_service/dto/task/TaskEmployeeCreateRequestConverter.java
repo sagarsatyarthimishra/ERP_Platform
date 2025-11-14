@@ -24,7 +24,7 @@ public class TaskEmployeeCreateRequestConverter {
                                                   String noDueDate, MultipartFile taskFile,
                                           String assignedEmployeeIds, String description,
                                           String labelIds, String milestoneId, String priority,
-                                          String isPrivate, String timeEstimateMinutes) {
+                                          String isPrivate, String timeEstimateMinutes, String timeEstimate,String isDependent,Long dependentTaskId) {
 
         EmployeeTaskCreateRequest request = new EmployeeTaskCreateRequest();
 
@@ -35,6 +35,10 @@ public class TaskEmployeeCreateRequestConverter {
             TaskCategory category = new TaskCategory();
             category.setId(categoryId);
             request.setCategoryId(category);
+        }
+
+        if (dependentTaskId != null) {
+            request.setDependentTaskId(dependentTaskId);
         }
 
         if (StringUtils.hasText(projectId)) {
@@ -100,9 +104,17 @@ public class TaskEmployeeCreateRequestConverter {
         if (StringUtils.hasText(isPrivate)) {
             request.setIsPrivate(Boolean.parseBoolean(isPrivate));
         }
+        if (StringUtils.hasText(timeEstimate)) {
+            request.setTimeEstimate(Boolean.parseBoolean(timeEstimate));
+        }
 
         if (StringUtils.hasText(timeEstimateMinutes)) {
             request.setTimeEstimateMinutes(Integer.parseInt(timeEstimateMinutes));
+        }
+
+        // ✅ FIXED: parse isDependent into the correct DTO field
+        if (StringUtils.hasText(isDependent)) {
+            request.setIsDependent(Boolean.parseBoolean(isDependent));
         }
 
         return request;

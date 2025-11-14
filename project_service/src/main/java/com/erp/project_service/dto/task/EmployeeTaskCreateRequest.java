@@ -33,6 +33,7 @@ public class EmployeeTaskCreateRequest {
     private Long milestoneId;
     private String priority; // LOW, MEDIUM, HIGH, URGENT
     private Boolean isPrivate = false;
+    private Boolean timeEstimate;
 
     // time estimate in minutes
     private Integer timeEstimateMinutes;

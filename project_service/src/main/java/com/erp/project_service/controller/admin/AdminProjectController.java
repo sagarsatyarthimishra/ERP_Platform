@@ -1,11 +1,11 @@
 package com.erp.project_service.controller.admin;
 
 import com.erp.project_service.dto.EmployeeAssignmentRequest;
-import com.erp.project_service.dto.project.ProjectCreateRequest;
-import com.erp.project_service.dto.project.ProjectDto;
-import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.dto.Import.ImportResult;
+import com.erp.project_service.dto.project.*;
 import com.erp.project_service.entity.Project;
 import com.erp.project_service.mapper.ProjectDtoEnricher;
+import com.erp.project_service.service.interfaces.ProjectCsvImportService;
 import com.erp.project_service.service.interfaces.ProjectService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +42,7 @@ public class AdminProjectController {
             @RequestParam("deadline") String deadline,   // ✅ String mein lo
             @RequestParam("noDeadline") boolean noDeadline,
             @RequestParam("projectCategory") String projectCategory,
-            @RequestParam("departmentId") Long departmentId,
+            @RequestParam("department") String department,
             @RequestParam("clientId") String clientId,
             @RequestParam("projectSummary") String projectSummary,
             @RequestParam("tasksNeedAdminApproval") boolean tasksNeedAdminApproval,
@@ -69,7 +69,7 @@ public class AdminProjectController {
                 .deadline(deadlineParsed)
                 .noDeadline(noDeadline)
                 .category(projectCategory)
-                .departmentId(departmentId)
+                .department(department)
                 .clientId(clientId)
                 .summary(projectSummary)
                 .tasksNeedAdminApproval(tasksNeedAdminApproval)
@@ -115,7 +115,7 @@ public class AdminProjectController {
             @RequestParam(value = "deadline", required = false) String deadline,
             @RequestParam(value = "noDeadline", required = false) Boolean noDeadline,
             @RequestParam(value = "category", required = false) String category,
-            @RequestParam(value = "departmentId", required = false) Long departmentId,
+            @RequestParam(value = "department", required = false) String department,
             @RequestParam(value = "clientId", required = false) String clientId,
             @RequestParam(value = "summary", required = false) String summary,
             @RequestParam(value = "tasksNeedAdminApproval", required = false) Boolean tasksNeedAdminApproval,
@@ -139,7 +139,7 @@ public class AdminProjectController {
         if (deadline != null) req.setDeadline(LocalDate.parse(deadline));
         if (noDeadline != null) req.setNoDeadline(noDeadline);
         if (category != null) req.setCategory(category);
-        if (departmentId != null) req.setDepartmentId(departmentId);
+        if (department != null) req.setDepartment(department);
         if (clientId != null) req.setClientId(clientId);
         if (summary != null) req.setSummary(summary);
         if (tasksNeedAdminApproval != null) req.setTasksNeedAdminApproval(tasksNeedAdminApproval);
@@ -195,10 +195,17 @@ public class AdminProjectController {
         return ResponseEntity.ok().build();
     }
 
+//    @GetMapping
+//    public ResponseEntity<List<ProjectDto>> listAll() {
+//        String userId = SecurityUtils.getCurrentUserId();
+//        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, 0, 1000);
+//        return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
+//    }
+
     @GetMapping
     public ResponseEntity<List<ProjectDto>> listAll() {
         String userId = SecurityUtils.getCurrentUserId();
-        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, 0, 1000);
+        List<ProjectDto> list = projectService.getAll();
         return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
     }
 
@@ -233,6 +240,49 @@ public class AdminProjectController {
         } catch (Exception e) {
             return ResponseEntity.status(500).build();
         }
+    }
+
+    // add field to controller (constructor injection with @RequiredArgsConstructor will pick it up)
+    private final ProjectCsvImportService projectCsvImportService;
+
+    // new endpoint
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PostMapping(value = "/import/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<List<ImportResult>> importProjectsCsv(
+            @RequestPart("file") MultipartFile file) {
+
+        String actor = SecurityUtils.getCurrentUserId();
+        List<ImportResult> res = projectCsvImportService.importProjectsFromCsv(file, actor);
+        return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/client/{clientId}/stats")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<ClientProjectStatsDto> getClientProjectStats(@PathVariable String clientId) {
+        try {
+            ClientProjectStatsDto stats = projectService.getClientProjectStats(clientId);
+            return ResponseEntity.ok(stats);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/employee/{employeeId}/stats/count")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<EmployeeProjectCountDto> getProjectCountForEmployee(@PathVariable String employeeId) {
+        try {
+            EmployeeProjectCountDto dto = projectService.getProjectCountForEmployee(employeeId);
+            return ResponseEntity.ok(dto);
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/counts")
+    public ResponseEntity<ProjectCountsDto> getProjectCounts() {
+        ProjectCountsDto counts = projectService.getProjectCounts();
+        return ResponseEntity.ok(counts);
     }
 
 }

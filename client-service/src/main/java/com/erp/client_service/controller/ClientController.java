@@ -1,10 +1,12 @@
 package com.erp.client_service.controller;
 
+import com.erp.client_service.dto.Import.ImportResult;
 import com.erp.client_service.dto.client.ClientRequestDto;
 import com.erp.client_service.dto.client.ClientResponseDto;
 
 import com.erp.client_service.entity.Client;
 import com.erp.client_service.repository.ClientRepository;
+import com.erp.client_service.service.Import.ClientCsvImportService;
 import com.erp.client_service.service.client.ClientService;
 import com.erp.client_service.util.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +33,7 @@ public class ClientController {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final ClientRepository clientRepository;
+    private final ClientCsvImportService clientCsvImportService;
     // imports: @Value etc.
     @Value("${internal.api.key}")
     private String expectedInternalApiKey;
@@ -139,4 +142,15 @@ public class ClientController {
 
         return ResponseEntity.ok(dto);
     }
+
+    @PostMapping(value = "/import/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<List<com.erp.client_service.dto.Import.ImportResult>> importClients(
+            @RequestPart("file") MultipartFile file,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String auth) {
+        List<ImportResult> res = clientCsvImportService
+                .importClientsFromCsv(file, auth);
+        return ResponseEntity.ok(res);
+    }
+
 }

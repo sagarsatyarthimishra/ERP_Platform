@@ -3,6 +3,7 @@ package com.erp.employee_service.service;
 import com.erp.employee_service.dto.CreateEmployeeRequest;
 import com.erp.employee_service.dto.EmployeeResponse;
 import com.erp.employee_service.dto.UpdateEmployeeRequest;
+import com.erp.employee_service.dto.imports.EmployeeImportRequest;
 import com.erp.employee_service.dto.settings.Profile;
 import com.erp.employee_service.entity.Employee;
 import org.springframework.data.domain.Page;
@@ -30,4 +31,6 @@ public interface EmployeeService {
     List<EmployeeResponse> searchEmployees(String query);
 
     List<EmployeeResponse> getEmployeesWithBirthday(LocalDate date);
+
+    Employee createEmployees(EmployeeImportRequest req);
 }

@@ -65,4 +65,32 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     boolean isEmployeeAssignedToTask(@Param("employeeId") String employeeId, @Param("taskId") Long taskId);
 
     boolean existsByProjectIdAndTitleAndStartDate(Long projectId, String title, LocalDate candidate);
+
+    // --- Global counts (admin) ---
+    @Query("SELECT COUNT(t) FROM Task t " +
+            "WHERE (t.taskStage IS NULL OR LOWER(t.taskStage.name) NOT IN :completedNames)")
+    long countPendingTasks(@Param("completedNames") java.util.List<String> completedNames);
+
+    @Query("SELECT COUNT(t) FROM Task t " +
+            "WHERE (t.taskStage IS NULL OR LOWER(t.taskStage.name) NOT IN :completedNames) " +
+            "AND t.noDueDate = false AND t.dueDate < :date")
+    long countOverdueTasks(@Param("completedNames") java.util.List<String> completedNames,
+                           @Param("date") LocalDate date);
+
+    // --- Employee-scoped counts (join ElementCollection) ---
+    @Query("SELECT COUNT(t) FROM Task t JOIN t.assignedEmployeeIds ae " +
+            "WHERE ae = :employeeId AND (t.taskStage IS NULL OR LOWER(t.taskStage.name) NOT IN :completedNames)")
+    long countPendingByEmployee(@Param("employeeId") String employeeId,
+                                @Param("completedNames") java.util.List<String> completedNames);
+
+    @Query("SELECT COUNT(t) FROM Task t JOIN t.assignedEmployeeIds ae " +
+            "WHERE ae = :employeeId " +
+            "AND (t.taskStage IS NULL OR LOWER(t.taskStage.name) NOT IN :completedNames) " +
+            "AND t.noDueDate = false AND t.dueDate < :date")
+    long countOverdueByEmployee(@Param("employeeId") String employeeId,
+                                @Param("completedNames") java.util.List<String> completedNames,
+                                @Param("date") LocalDate date);
+
+
+
 }

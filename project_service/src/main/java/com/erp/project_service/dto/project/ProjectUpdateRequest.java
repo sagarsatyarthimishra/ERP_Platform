@@ -14,7 +14,7 @@ public class ProjectUpdateRequest {
     private LocalDate deadline;
     private Boolean noDeadline;
     private String category;
-    private Long departmentId;
+    private String department;
     private String clientId;
     private String summary;
     private Boolean tasksNeedAdminApproval;

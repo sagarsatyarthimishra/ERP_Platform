@@ -33,4 +33,14 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
     boolean existsByEmail(String email);
     boolean existsByMobileNumber(String mobileNumber);
     List<Lead> findByLeadOwnerOrAddedBy(String owner, String addedBy);
+
+
+    // existing methods...
+    Optional<Lead> findByEmailIgnoreCase(@Param("email") String email);
+
+    @Query("SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END FROM Lead l WHERE LOWER(l.email) = LOWER(:email)")
+    boolean existsByEmailIgnoreCase(@Param("email") String email);
+
+    Optional<Lead> findByNameIgnoreCase(String name);
+
 }

@@ -1,14 +1,15 @@
 package com.erp.project_service.controller;
 
-import com.erp.project_service.dto.timesheet.TimeLogCreateRequest;
-import com.erp.project_service.dto.timesheet.TimeLogDto;
+import com.erp.project_service.dto.timesheet.*;
 import com.erp.project_service.service.interfaces.TimeLogService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -80,4 +81,51 @@ public class TimeLogController {
             return ResponseEntity.status(403).body("Failed to fetch timelogs: " + e.getMessage());
         }
     }
+
+    @GetMapping("/employee/{employeeId}/hours")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> getTotalHoursForEmployee(@PathVariable String employeeId) {
+        try {
+            EmployeeTimeLogHoursDto dto = svc.getTotalHoursForEmployee(employeeId);
+            // If you want to restrict employees to see only their own hours (already enforced in service if desired),
+            // you may add an authorization check in the service.
+            return ResponseEntity.ok(dto);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Failed to compute total hours: " + e.getMessage());
+        }
+    }
+
+    /**
+     * GET timelogs & summary for current user on a single date.
+     * Example: GET /timesheets/me/day?date=2025-11-10
+     */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/me/day")
+    public ResponseEntity<TimeLogDayResponse> myLogsForDate(
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        String me = SecurityUtils.getCurrentUserId();
+        TimeLogDayResponse resp = svc.getTimeLogsForEmployeeOnDate(me, date);
+        return ResponseEntity.ok(resp);
+    }
+
+    /**
+     * GET week summary (7 days) starting from provided date (e.g., monday).
+     * Example: GET /timesheets/me/week?startDate=2025-11-10
+     */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/me/week")
+    public ResponseEntity<List<TimeLogDaySummaryDto>> myWeekSummary(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate) {
+        String me = SecurityUtils.getCurrentUserId();
+        List<TimeLogDaySummaryDto> week = svc.getWeekSummaryForEmployee(me, startDate);
+        return ResponseEntity.ok(week);
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/task/{taskId}")
+    public ResponseEntity<List<TimeLogDto>> getTimeLogsByTask(@PathVariable Long taskId) {
+        String actor = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.listByTask(taskId, actor));
+    }
+
 }

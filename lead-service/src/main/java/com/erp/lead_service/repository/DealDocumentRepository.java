@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface DealDocumentRepository extends JpaRepository<DealDocument, Long> {
     List<DealDocument> findByDealId(Long dealId);
+
+    void deleteByDealId(Long id);
 }

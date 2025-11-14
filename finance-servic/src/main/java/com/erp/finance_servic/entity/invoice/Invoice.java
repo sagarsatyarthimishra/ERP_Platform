@@ -118,5 +118,15 @@ public class Invoice {
         } else if (this.status != InvoiceStatus.CREDIT_NOTES) {
             this.status = InvoiceStatus.UNPAID;
         }
+
+        // IMPORTANT: Automatic status update ONLY if not already manually set to PAID
+        // Agar manually PAID set kiya gaya hai, to use preserve karo
+        if (this.status != InvoiceStatus.PAID) {
+            if (this.unpaidAmount.compareTo(BigDecimal.ZERO) == 0) {
+                this.status = InvoiceStatus.PAID;
+            } else if (this.status != InvoiceStatus.CREDIT_NOTES) {
+                this.status = InvoiceStatus.UNPAID;
+            }
+        }
     }
 }

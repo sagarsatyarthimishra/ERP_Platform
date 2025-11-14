@@ -20,7 +20,7 @@ public final class ProjectMapper {
                 .deadline(r.getDeadline())
                 .noDeadline(r.getNoDeadline() != null && r.getNoDeadline())
                 .category(r.getCategory())
-                .departmentId(r.getDepartmentId())
+                .department(r.getDepartment())
                 .clientId(r.getClientId())
                 .summary(r.getSummary())
                 .tasksNeedAdminApproval(r.getTasksNeedAdminApproval() != null && r.getTasksNeedAdminApproval())
@@ -44,7 +44,7 @@ public final class ProjectMapper {
                 .deadline(e.getDeadline())
                 .noDeadline(e.isNoDeadline())
                 .category(e.getCategory())
-                .departmentId(e.getDepartmentId())
+                .department(e.getDepartment())
                 .clientId(e.getClientId())
                 .summary(e.getSummary())
                 .tasksNeedAdminApproval(e.isTasksNeedAdminApproval())
@@ -73,7 +73,7 @@ public final class ProjectMapper {
         if (req.getDeadline() != null) project.setDeadline(req.getDeadline());
         if (req.getNoDeadline() != null) project.setNoDeadline(req.getNoDeadline());
         if (req.getCategory() != null) project.setCategory(req.getCategory());
-        if (req.getDepartmentId() != null) project.setDepartmentId(req.getDepartmentId());
+        if (req.getDepartment() != null) project.setDepartment(req.getDepartment());
         if (req.getClientId() != null) project.setClientId(req.getClientId());
         if (req.getSummary() != null) project.setSummary(req.getSummary());
         if (req.getTasksNeedAdminApproval() != null) project.setTasksNeedAdminApproval(req.getTasksNeedAdminApproval());

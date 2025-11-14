@@ -6,8 +6,8 @@ spring:
     name: chat-service
   datasource:
     url: ${DB_URL_CHAT}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${user}
+    password: ${password}
   jpa:
     properties:
       hibernate:

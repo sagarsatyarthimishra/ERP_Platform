@@ -10,4 +10,6 @@ public interface SubtaskService {
     List<SubtaskDto> listByTask(Long taskId);
     SubtaskDto update(Long id, SubtaskCreateRequest req, String updatedBy);
     void delete(Long id, String deletedBy);
+
+    void toggleStatus(Long subtaskId, String actor);
 }

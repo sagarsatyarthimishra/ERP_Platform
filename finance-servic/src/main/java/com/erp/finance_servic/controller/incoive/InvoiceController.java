@@ -3,6 +3,7 @@ package com.erp.finance_servic.controller.incoive;
 import com.erp.finance_servic.dto.invoice.request.InvoiceCreateRequest;
 import com.erp.finance_servic.dto.invoice.request.InvoiceUpdateRequest;
 import com.erp.finance_servic.dto.invoice.response.InvoiceResponse;
+import com.erp.finance_servic.dto.invoice.response.UnpaidInvoiceStatsDto;
 import com.erp.finance_servic.service.invoice.InvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -53,7 +54,7 @@ public class InvoiceController {
     }
 
     @DeleteMapping("/{id}/files")
-    public ResponseEntity<Void> deleteInvoiceFile(@PathVariable Long id, @RequestParam("fileUrl") String fileUrl) {
+    public ResponseEntity<Void> deleteInvoiceFile(@PathVariable String id, @RequestParam("fileUrl") String fileUrl) {
         invoiceService.deleteInvoiceFile(id, fileUrl);
         return ResponseEntity.noContent().build();
     }
@@ -106,6 +107,13 @@ public class InvoiceController {
     public ResponseEntity<List<InvoiceResponse>> getInvoicesByProjectForAdmin(@PathVariable String projectId) {
         List<InvoiceResponse> responses = invoiceService.getInvoicesByProjectId(projectId);
         return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/client/{clientId}/stats/unpaid")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<UnpaidInvoiceStatsDto> getUnpaidStatsByClient(@PathVariable String clientId) {
+        UnpaidInvoiceStatsDto stats = invoiceService.getUnpaidInvoiceStatsByClient(clientId);
+        return ResponseEntity.ok(stats);
     }
 
 }

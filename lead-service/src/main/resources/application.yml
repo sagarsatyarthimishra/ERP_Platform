@@ -6,8 +6,8 @@ spring:
     name: lead-service
   datasource:
     url: ${DB_URL_LEAD}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${user}
+    password: ${password}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:

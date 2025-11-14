@@ -37,30 +37,26 @@ public class  Employee {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @NotBlank
-    @Column(nullable = false)
+//    @Column(nullable = false)
     @JsonIgnore // do not serialize password in responses
     private String password;
 
     @Column(name = "profile_picture_url")
     private String profilePictureUrl;
 
-    @NotBlank
-    @Column(nullable = false)
+//    @Column(nullable = false)
     private String gender;
 
-    @Column(nullable = false)
+//    @Column(nullable = false)
     private LocalDate birthday;
 
-    @NotBlank
-    @Column(nullable = false, name = "blood_group")
+    @Column(name = "blood_group")
     private String bloodGroup;
 
     @Column(nullable = false, name = "joining_date")
     private LocalDate joiningDate;
 
-    @NotBlank
-    @Column(nullable = false)
+//    @Column(nullable = false)
     private String language;
 
     private String country;
@@ -68,12 +64,11 @@ public class  Employee {
     @Column(unique = true)
     private String mobile;
 
-    @NotBlank
-    @Column(nullable = false)
+//    @Column(nullable = false)
     private String address;
 
-    @NotBlank
-    @Column(nullable = false, columnDefinition = "text")
+
+    @Column(columnDefinition = "text")
     private String about;
 
     // Relationships: Department, Designation, reportingTo (another Employee)
@@ -135,7 +130,7 @@ public class  Employee {
     @Column(name = "office_shift")
     private String officeShift;
 
-    @Column(nullable = false)
+//    @Column(nullable = false)
     @ColumnDefault("true")
     private Boolean active = true;
 

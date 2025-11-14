@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface DealTagRepository extends JpaRepository<DealTag, Long> {
     List<DealTag> findByDealId(Long dealId);
+
+    void deleteByDealId(Long id);
 }

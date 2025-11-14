@@ -11,4 +11,6 @@ public interface DealEmployeeRepository extends JpaRepository<DealEmployee, Long
     Optional<DealEmployee> findByDealIdAndEmployeeId(Long dealId, String employeeId);
     void deleteByDealIdAndEmployeeId(Long dealId, String employeeId);
     boolean existsByDealIdAndEmployeeId(Long dealId, String employeeId);
+
+    void deleteByDealId(Long id);
 }

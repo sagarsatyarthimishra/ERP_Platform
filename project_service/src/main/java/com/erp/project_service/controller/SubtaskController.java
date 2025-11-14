@@ -62,4 +62,11 @@ public class SubtaskController {
         svc.delete(subtaskId, actor);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{subtaskId}")
+    public ResponseEntity<String> toggleStatus(@PathVariable Long subtaskId){
+        String actor = SecurityUtils.getCurrentUserId();
+        svc.toggleStatus(subtaskId, actor);
+        return ResponseEntity.status(200).body("Subtask toggled Successfully");
+    }
 }

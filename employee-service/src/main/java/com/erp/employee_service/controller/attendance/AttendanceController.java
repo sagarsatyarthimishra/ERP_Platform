@@ -7,6 +7,7 @@ import com.erp.employee_service.exception.ResourceNotFoundException;
 import com.erp.employee_service.repository.AttendanceRepository;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.attendance.AttendanceService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,6 +20,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/employee/attendance")
+@Slf4j
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
@@ -222,5 +224,87 @@ public class AttendanceController {
         List<AttendanceMarkResult> results = attendanceService.getAllSavedAttendanceForEmployee(emp);
         return ResponseEntity.ok(results);
     }
+
+    /**
+     * ADMIN: Get employees who worked from home on a specific date.
+     * Example: GET /employee/attendance/wfh?date=2025-11-10
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/wfh")
+    public ResponseEntity<List<com.erp.employee_service.dto.attendance.AttendanceDTO>> getWorkFromHomeOnDate(
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        try {
+            List<com.erp.employee_service.dto.attendance.AttendanceDTO> result = attendanceService.getWorkFromHomeOnDate(date);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        } catch (Exception e) {
+            log.error("Failed to fetch WFH attendances for date {}: {}", date, e.getMessage());
+            return ResponseEntity.status(500).build();
+        }
+    }
+
+    /**
+     * ADMIN: Get employees who worked from home between dates (inclusive).
+     * Example: GET /employee/attendance/wfh/between?from=2025-11-01&to=2025-11-10
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/wfh/between")
+    public ResponseEntity<List<com.erp.employee_service.dto.attendance.AttendanceDTO>> getWorkFromHomeBetween(
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        try {
+            List<com.erp.employee_service.dto.attendance.AttendanceDTO> result = attendanceService.getWorkFromHomeBetween(from, to);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        } catch (Exception e) {
+            log.error("Failed to fetch WFH attendances between {} and {}: {}", from, to, e.getMessage());
+            return ResponseEntity.status(500).build();
+        }
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/edit")
+    public ResponseEntity<?> editAttendanceForEmployeeDate(
+            @RequestParam("employeeId") String employeeId,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestBody AttendancePayload payload,
+            @RequestParam(value = "overwrite", defaultValue = "true") boolean overwrite,
+            @RequestParam(value = "markedBy", required = false) String markedById) {
+        try {
+            // Load employee and existing attendance (or create)
+            Employee emp = employeeRepository.findById(employeeId).orElse(null);
+            if (emp == null) return ResponseEntity.badRequest().body("Employee not found: " + employeeId);
+
+            Attendance at = attendanceRepository.findByEmployeeAndDate(emp, date)
+                    .orElseGet(() -> Attendance.builder().employee(emp).date(date).build());
+
+            // Fill fields from payload
+            at.setClockInTime(payload.getClockInTime());
+            at.setClockInLocation(payload.getClockInLocation());
+            at.setClockInWorkingFrom(payload.getClockInWorkingFrom());
+            at.setClockOutTime(payload.getClockOutTime());
+            at.setClockOutLocation(payload.getClockOutLocation());
+            at.setClockOutWorkingFrom(payload.getClockOutWorkingFrom());
+            at.setLate(payload.getLate());
+            at.setHalfDay(payload.getHalfDay());
+
+            at.setOverwritten(overwrite);
+            at.setIsPresent(Boolean.TRUE);
+
+            if (markedById != null) {
+                Employee markedBy = employeeRepository.findById(markedById).orElse(null);
+                at.setMarkedBy(markedBy);
+            }
+
+            attendanceRepository.save(at);
+
+            return ResponseEntity.ok(Map.of("message", "Attendance updated"));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to update attendance"));
+        }
+    }
+
 
 }

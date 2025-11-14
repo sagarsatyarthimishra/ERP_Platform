@@ -23,19 +23,6 @@ public class TaskController {
     private final TaskEmployeeCreateRequestConverter requestConverter;
     private final TaskDtoEnricher taskEnricher; // 🔽 add
 
-/*
-    @PreAuthorize("hasAnyAuthority('ROLE_EMPLOYEE')")
-    @PostMapping
-    public ResponseEntity<TaskDto> create(@PathVariable Long projectId, @RequestBody TaskCreateRequest req) {
-        // both admin & employees allowed to create; service enforces waiting state if needed
-        String actor = SecurityUtils.getCurrentUserId();
-        if(!repository.findByAssignedEmployeeIdsContains(actor)){
-            return ResponseEntity.badRequest().build();
-        }
-        return ResponseEntity.status(201).body(svc.create(projectId, req, actor));
-    }
-
- */
 
     @PreAuthorize("hasAnyAuthority('ROLE_EMPLOYEE')")
     @PostMapping("/tasks")
@@ -53,7 +40,10 @@ public class TaskController {
                                           @RequestParam(value = "milestoneId", required = false) String milestoneId,
                                           @RequestParam(value = "priority", required = false) String priority,
                                           @RequestParam(value = "isPrivate", required = false) String isPrivate,
-                                          @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes) {
+                                          @RequestParam(value = "timeEstimate", required = false)  String timeEstimate,
+                                          @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes,
+                                          @RequestParam(value = "isDependent", required = false) String isDependent,
+                                          @RequestParam(value = "dependentTaskId", required = false) Long dependentTaskId) {
 
         // both admin & employees allowed to create; service enforces waiting state if needed
         String actor = SecurityUtils.getCurrentUserId();
@@ -66,7 +56,7 @@ public class TaskController {
         EmployeeTaskCreateRequest req = requestConverter.fromFormData(
                 title, categoryId, projectId.toString(), startDate, dueDate, noDueDate,
                 taskFile, assignedEmployeeIds, description, labelIds,
-                milestoneId, priority, isPrivate, timeEstimateMinutes
+                milestoneId, priority, isPrivate, timeEstimateMinutes, timeEstimate, isDependent, dependentTaskId
         );
 
         return ResponseEntity.status(201).body(svc.creates(projectId, req, actor));
@@ -94,5 +84,14 @@ public class TaskController {
         }
         List<TaskDto> list= svc.listByProject(projectId);
         return ResponseEntity.ok(taskEnricher.enrichMany(list, actor));
+    }
+
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/tasks/counts/me")
+    public ResponseEntity<TaskCountsDto> getMyTaskCounts() {
+        String me = SecurityUtils.getCurrentUserId();
+        TaskCountsDto dto = svc.getTasksCountsForEmployee(me);
+        return ResponseEntity.ok(dto);
     }
 }

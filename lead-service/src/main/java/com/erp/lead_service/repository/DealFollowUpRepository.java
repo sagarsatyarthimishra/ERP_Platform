@@ -15,4 +15,6 @@ public interface DealFollowUpRepository extends JpaRepository<DealFollowUp, Long
 
     // count where status NOT IN (COMPLETED, CANCELLED) and nextDate > today
     long countByStatusNotInAndNextDateGreaterThan(Iterable<FollowupStatus> excludedStatuses, LocalDate date);
+
+    void deleteByDealId(Long id);
 }

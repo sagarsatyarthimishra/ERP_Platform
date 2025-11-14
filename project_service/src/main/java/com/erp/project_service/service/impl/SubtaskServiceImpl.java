@@ -56,4 +56,11 @@ public class SubtaskServiceImpl implements SubtaskService {
         repo.deleteById(id);
         activityService.record(s.getTaskId(), deletedBy, "SUBTASK_DELETED", String.valueOf(id));
     }
+
+    @Override
+    public void toggleStatus(Long subtaskId, String actor) {
+        Subtask s = repo.findById(subtaskId).orElseThrow(() -> new NotFoundException("Subtask not found"));
+        s.setDone(!s.isDone());
+        activityService.record(null, actor, "SUBTASK_TOGGLED", String.valueOf(s.getId()));
+    }
 }

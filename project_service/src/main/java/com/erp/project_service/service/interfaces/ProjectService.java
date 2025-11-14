@@ -1,8 +1,6 @@
 package com.erp.project_service.service.interfaces;
 
-import com.erp.project_service.dto.project.ProjectCreateRequest;
-import com.erp.project_service.dto.project.ProjectDto;
-import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.dto.project.*;
 import com.erp.project_service.entity.Project;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,5 +28,15 @@ public interface ProjectService {
     void removeProjectAdmin(Long projectId, String actor);
 
     List<ProjectDto> listProjectsByClient(String clientId);
+
+    ClientProjectStatsDto getClientProjectStats(String clientId);
+
+    EmployeeProjectCountDto getProjectCountForEmployee(String employeeId);
+
+    ProjectCountsDto getProjectCounts();
+
+    ProjectCountsDto getProjectCountsForEmployee(String employeeId); // NEW
+
+
 
 }

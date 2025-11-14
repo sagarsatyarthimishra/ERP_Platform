@@ -48,9 +48,10 @@ public class Task extends BaseAuditable {
     // status stored as reference to TaskStage id (status_id)
 //    @Column(name = "status_id")
 //    private Long statusId;
-    @ManyToOne
-    @JoinColumn(name = "task_stage_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "task_stage_id", nullable = true)
     private TaskStage taskStage;
+
 
     // assigned employee ids
     @ElementCollection(fetch = FetchType.EAGER)
@@ -79,6 +80,9 @@ public class Task extends BaseAuditable {
 
     @Column(name = "is_private")
     private boolean isPrivate = false;
+
+    @Column(name = "time_estimate")
+    private Boolean timeEstimate = false;
 
     // time estimate in minutes (nullable)
     @Column(name = "time_estimate_minutes")

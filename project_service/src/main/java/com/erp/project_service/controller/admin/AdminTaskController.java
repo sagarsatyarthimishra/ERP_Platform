@@ -1,8 +1,6 @@
 package com.erp.project_service.controller.admin;
 
-import com.erp.project_service.dto.task.TaskCreateRequest;
-import com.erp.project_service.dto.task.TaskCreateRequestConverter;
-import com.erp.project_service.dto.task.TaskDto;
+import com.erp.project_service.dto.task.*;
 import com.erp.project_service.mapper.TaskDtoEnricher;
 import com.erp.project_service.service.interfaces.TaskCopyService;
 import com.erp.project_service.service.interfaces.TaskService;
@@ -43,6 +41,7 @@ public class AdminTaskController {
             @RequestParam(value = "milestoneId", required = false) String milestoneId,
             @RequestParam(value = "priority", required = false) String priority,
             @RequestParam(value = "isPrivate", required = false) String isPrivate,
+            @RequestParam(value = "timeEstimate", required = false)  String timeEstimate,
             @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes,
             @RequestParam(value = "isDependent", required = false) String isDependent,
             @RequestParam(value = "dependentTaskId", required = false) String dependentTaskId) {
@@ -52,7 +51,7 @@ public class AdminTaskController {
         TaskCreateRequest req = requestConverter.fromFormData(
                 title, categoryId, projectId.toString(), startDate, dueDate, noDueDate,
                 taskStageId, taskFile, assignedEmployeeIds, description, labelIds,
-                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId
+                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId,timeEstimate
         );
 
         return ResponseEntity.status(201).body(svc.create(projectId, req, actor));
@@ -75,6 +74,7 @@ public class AdminTaskController {
             @RequestParam(value = "milestoneId", required = false) String milestoneId,
             @RequestParam(value = "priority", required = false) String priority,
             @RequestParam(value = "isPrivate", required = false) String isPrivate,
+            @RequestParam(value = "timeEstimate", required = false)  String timeEstimate,
             @RequestParam(value = "timeEstimateMinutes", required = false) String timeEstimateMinutes,
             @RequestParam(value = "isDependent", required = false) String isDependent,
             @RequestParam(value = "dependentTaskId", required = false) String dependentTaskId) {
@@ -84,7 +84,7 @@ public class AdminTaskController {
         TaskCreateRequest req = requestConverter.fromFormData(
                 title, categoryId, projectId.toString(), startDate, dueDate, noDueDate,
                 taskStageId, taskFile, assignedEmployeeIds, description, labelIds,
-                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId
+                milestoneId, priority, isPrivate, timeEstimateMinutes, isDependent, dependentTaskId,timeEstimate
         );
 
         return ResponseEntity.ok(svc.update(projectId, taskId, req, actor));
@@ -113,6 +113,24 @@ public class AdminTaskController {
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Failed to fetch tasks: " + e.getMessage());
         }
+    }
+
+    @GetMapping("/employee/{employeeId}/stats/count")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<EmployeeTaskCountDto> getAssignedTaskCount(@PathVariable String employeeId) {
+        try {
+            EmployeeTaskCountDto dto = taskService.getAssignedTaskCount(employeeId);
+            return ResponseEntity.ok(dto);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(new EmployeeTaskCountDto(employeeId, 0L));
+        }
+    }
+
+    @GetMapping("/status/counts")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<TaskCountsDto> getAllTasksCounts() {
+        TaskCountsDto dto = taskService.getAllTasksCounts(); // or svc variant - use your injected service
+        return ResponseEntity.ok(dto);
     }
 
 }

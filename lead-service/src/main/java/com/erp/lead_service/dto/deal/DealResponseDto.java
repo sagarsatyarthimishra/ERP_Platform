@@ -2,6 +2,7 @@ package com.erp.lead_service.dto.deal;
 
 import com.erp.lead_service.dto.CommentResponseDto;
 import com.erp.lead_service.dto.EmployeeMetaDto;
+import com.erp.lead_service.dto.PriorityDto;
 import com.erp.lead_service.entity.DealDocument;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
@@ -24,6 +25,9 @@ public class DealResponseDto {
     private String dealAgent;
     private List<String> dealWatchers;
     private Long leadId;
+    // NEW: show lead's name & mobile in deal response
+    private String leadName;
+    private String leadMobile;
     private String pipeline;
     private String dealCategory;
     private LocalDateTime createdAt;
@@ -37,5 +41,8 @@ public class DealResponseDto {
     // NEW: meta for agent & watchers (what you asked)
     private EmployeeMetaDto dealAgentMeta;
     private List<EmployeeMetaDto> dealWatchersMeta;
+
+    // NEW: priority for this deal (will be filled by service enrichment)
+    private PriorityDto priority;
 
 }

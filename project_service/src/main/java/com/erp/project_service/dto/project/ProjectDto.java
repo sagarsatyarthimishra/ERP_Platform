@@ -27,7 +27,7 @@ public class ProjectDto {
     private LocalDate deadline;
     private Boolean noDeadline;
     private String category;
-    private Long departmentId;
+    private String department;
     private String clientId;
     private ClientMetaDto client; // filled by service
     private String summary;

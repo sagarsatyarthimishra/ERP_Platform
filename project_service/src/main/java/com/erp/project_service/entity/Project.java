@@ -44,7 +44,7 @@ public class Project extends BaseAuditable {
 
     // references: employee-service and client-service will be used to enrich metadata at runtime
     @Column(name = "department_id")
-    private Long departmentId; // reference to employee-service department id
+    private String department;  // reference to employee-service department id
 
     @Column(name = "client_id")
     private String clientId; // reference to client-service client id

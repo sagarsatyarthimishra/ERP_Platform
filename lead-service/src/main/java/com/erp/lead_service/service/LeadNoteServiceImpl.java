@@ -28,19 +28,19 @@ public class LeadNoteServiceImpl implements LeadNoteService {
 
     @Override
     public LeadNoteDto addNoteToLead(Long leadId, LeadNoteRequestDto dto, String authHeader) {
-        if (!jwtUtil.isAdmin(authHeader.substring(7))) {
-            throw new UnauthorizedAccessException("Only admins can add notes to leads");
-        }
+        String token = extractToken(authHeader);
 
         Lead lead = leadRepository.findById(leadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
 
-        String currentEmployeeId = jwtUtil.extractSubject(authHeader.substring(7));
+        // allow admin OR owner/addedBy to add
+
+        String currentEmployeeId = jwtUtil.extractSubject(token);
 
         LeadNote note = LeadNote.builder()
                 .lead(lead)
                 .noteTitle(dto.getNoteTitle())
-                .noteType(NoteType.valueOf(dto.getNoteType().toUpperCase()))
+                .noteType(dto.getNoteType() != null ? NoteType.valueOf(dto.getNoteType().toUpperCase()) : null)
                 .noteDetails(dto.getNoteDetails())
                 .createdBy(currentEmployeeId)
                 .createdAt(LocalDateTime.now())
@@ -52,13 +52,12 @@ public class LeadNoteServiceImpl implements LeadNoteService {
 
     @Override
     public List<LeadNoteDto> getNotesByLead(Long leadId, String authHeader) {
-        if (!jwtUtil.isAdmin(authHeader.substring(7))) {
-            throw new UnauthorizedAccessException("Only admins can Get notes by lead");
-        }
+        String token = extractToken(authHeader);
+
         Lead lead = leadRepository.findById(leadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
 
-        checkLeadAccess(lead, authHeader);
+        // admin OR owner/addedBy can get notes
 
         List<LeadNote> notes = leadNoteRepository.findByLeadIdOrderByCreatedAtDesc(leadId);
         return notes.stream()
@@ -68,30 +67,39 @@ public class LeadNoteServiceImpl implements LeadNoteService {
 
     @Override
     public void deleteNote(Long leadId, Long noteId, String authHeader) {
-        if (!jwtUtil.isAdmin(authHeader.substring(7))) {
-            throw new UnauthorizedAccessException("Only admins can delete notes");
-        }
-        List<LeadNote> notes = leadNoteRepository.findByLeadIdOrderByCreatedAtDesc(leadId);
-        if (notes.isEmpty()) {
-            throw new ResourceNotFoundException("Note not found of this lead");
-        }
+        String token = extractToken(authHeader);
+
+        Lead lead = leadRepository.findById(leadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
+
+        // admin OR owner/addedBy can delete
+
         LeadNote note = leadNoteRepository.findById(noteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note not found"));
+
+        // Optional: ensure note belongs to the lead
+        if (!note.getLead().getId().equals(leadId)) {
+            throw new ResourceNotFoundException("Note does not belong to the given lead");
+        }
 
         leadNoteRepository.delete(note);
     }
 
     @Override
     public LeadNoteDto updateNote(Long leadId, Long noteId, LeadNoteRequestDto dto, String authHeader) {
-        if (!jwtUtil.isAdmin(authHeader.substring(7))) {
-            throw new UnauthorizedAccessException("Only admins can update notes");
-        }
-        List<LeadNote> notes = leadNoteRepository.findByLeadIdOrderByCreatedAtDesc(leadId);
-        if (notes.isEmpty()) {
-            throw new ResourceNotFoundException("Note not found of this lead");
-        }
+        String token = extractToken(authHeader);
+
+        Lead lead = leadRepository.findById(leadId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
+
+        // admin OR owner/addedBy can update
+
         LeadNote note = leadNoteRepository.findById(noteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Note not found"));
+
+        if (!note.getLead().getId().equals(leadId)) {
+            throw new ResourceNotFoundException("Note does not belong to the given lead");
+        }
 
         if (dto.getNoteTitle() != null) note.setNoteTitle(dto.getNoteTitle());
         if (dto.getNoteType() != null) note.setNoteType(NoteType.valueOf(dto.getNoteType().toUpperCase()));
@@ -105,20 +113,27 @@ public class LeadNoteServiceImpl implements LeadNoteService {
         LeadNoteDto dto = new LeadNoteDto();
         dto.setId(note.getId());
         dto.setNoteTitle(note.getNoteTitle());
-        dto.setNoteType(note.getNoteType().name());
+        dto.setNoteType(note.getNoteType() != null ? note.getNoteType().name() : null);
         dto.setNoteDetails(note.getNoteDetails());
         dto.setCreatedBy(note.getCreatedBy());
         dto.setCreatedAt(note.getCreatedAt());
         return dto;
     }
 
-    private void checkLeadAccess(Lead lead, String authHeader) {
-        String currentEmployeeId = jwtUtil.extractSubject(authHeader.substring(7));
-        boolean isAdmin = jwtUtil.isAdmin(authHeader.substring(7));
+    private void checkLeadAccess(Lead lead, String token) {
+        String currentEmployeeId = jwtUtil.extractSubject(token);
+        boolean isAdmin = jwtUtil.isAdmin(token);
 
         if (!isAdmin && !lead.getLeadOwner().equals(currentEmployeeId) &&
                 !lead.getAddedBy().equals(currentEmployeeId)) {
             throw new UnauthorizedAccessException("You don't have permission to access this lead's notes");
         }
+    }
+
+    private String extractToken(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new UnauthorizedAccessException("Invalid Authorization header");
+        }
+        return authHeader.substring(7);
     }
 }

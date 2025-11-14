@@ -1070,6 +1070,7 @@ package com.erp.employee_service.service.impl;
 import com.erp.employee_service.dto.CreateEmployeeRequest;
 import com.erp.employee_service.dto.EmployeeResponse;
 import com.erp.employee_service.dto.UpdateEmployeeRequest;
+import com.erp.employee_service.dto.imports.EmployeeImportRequest;
 import com.erp.employee_service.dto.settings.Profile;
 import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.entity.FileMeta;
@@ -2148,6 +2149,65 @@ public class EmployeeServiceImpl implements EmployeeService {
         return employees.stream()
                 .map(this::map) // existing mapper method that returns EmployeeResponse
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public Employee createEmployees(EmployeeImportRequest req) {
+        // Build entity from import request (only fields from import)
+        Employee employee = new Employee();
+
+        // employeeId: use provided or generate
+        String empId = req.getEmployeeId();
+        if (empId == null || empId.isBlank()) {
+            empId = idGen.nextId();
+        } else {
+            // avoid collisions
+            if (repo.findByEmployeeId(empId).isPresent()) {
+                throw new RuntimeException("Employee ID already exists: " + empId);
+            }
+        }
+        employee.setEmployeeId(empId);
+
+        // Core provided fields
+        employee.setName(req.getName());
+        employee.setEmail(req.getEmail());
+        if (req.getGender() != null) employee.setGender(req.getGender());
+        if (req.getJoiningDate() != null) employee.setJoiningDate(req.getJoiningDate());
+        if (req.getMobile() != null) employee.setMobile(req.getMobile());
+
+        // ---------------------------
+        // SAFE DEFAULTS for DB NOT NULL columns
+        // ---------------------------
+        // Password (generate and encode) — required by entity (avoid null)
+        if (employee.getPassword() == null || employee.getPassword().isBlank()) {
+            String plain = generateRandomPassword(12);
+            employee.setPassword(encoder.encode(plain));
+            // NOTE: we do not call auth registration here; createEmployees is a minimal save.
+            // If you want auth registration/email on CSV import, call callAuthRegister/send mail here.
+        }
+
+        // Required textual columns — set "NA" if missing
+        if (employee.getAbout() == null) employee.setAbout("NA");
+        if (employee.getAddress() == null) employee.setAddress("NA");
+        if (employee.getLanguage() == null) employee.setLanguage("NA");
+        if (employee.getBloodGroup() == null) employee.setBloodGroup("NA");
+
+        // Required dates — safe placeholders
+        if (employee.getBirthday() == null) employee.setBirthday(LocalDate.of(1970, 1, 1));
+        if (employee.getJoiningDate() == null) employee.setJoiningDate(LocalDate.now());
+
+        // Flags & timestamps
+        if (employee.getLoginAllowed() == null) employee.setLoginAllowed(true);
+        if (employee.getReceiveEmailNotification() == null) employee.setReceiveEmailNotification(true);
+        if (employee.getActive() == null) employee.setActive(true);
+        if (employee.getCreatedAt() == null) employee.setCreatedAt(LocalDateTime.now());
+
+        // Default role
+        if (employee.getRole() == null) employee.setRole("ROLE_EMPLOYEE");
+
+        // persist
+        return repo.save(employee);
     }
 
 }

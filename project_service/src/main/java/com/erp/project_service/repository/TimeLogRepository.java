@@ -3,6 +3,7 @@ package com.erp.project_service.repository;
 import com.erp.project_service.entity.TimeLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -13,5 +14,19 @@ public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
 
     @Query("select sum(t.durationMinutes) from TimeLog t where t.projectId = :projectId")
     Long sumDurationMinutesByProjectId(Long projectId);
+
+    // Example: in TimeLogRepository (interface extends JpaRepository/CrudRepository)
+    @Query("select coalesce(sum(t.durationMinutes), 0) from TimeLog t where t.employeeId = :employeeId")
+    Long sumDurationMinutesByEmployeeId(@Param("employeeId") String employeeId);
+
+    // Find timelogs where the given date falls between startDate and endDate (inclusive).
+    @Query("select t from TimeLog t where t.employeeId = :employeeId and :date between t.startDate and coalesce(t.endDate, t.startDate)")
+    List<TimeLog> findByEmployeeIdAndCoversDate(@Param("employeeId") String employeeId, @Param("date") java.time.LocalDate date);
+
+    // Find timelogs overlapping date range [from .. to]
+    @Query("select t from TimeLog t where t.employeeId = :employeeId and t.startDate <= :to and coalesce(t.endDate, t.startDate) >= :from")
+    List<TimeLog> findByEmployeeIdAndOverlappingRange(@Param("employeeId") String employeeId,
+                                                      @Param("from") java.time.LocalDate from,
+                                                      @Param("to") java.time.LocalDate to);
 
 }

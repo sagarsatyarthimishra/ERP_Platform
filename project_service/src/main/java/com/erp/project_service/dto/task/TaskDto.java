@@ -20,6 +20,7 @@ public class TaskDto {
     private String title;
     private TaskCategory categoryId;
     private Long projectId;
+    private String projectShortCode; // ✅ NEW FIELD - Project ka shortcode
     private LocalDate startDate;
     private LocalDate dueDate;
     private Boolean noDueDate;
@@ -38,6 +39,7 @@ public class TaskDto {
     private Long milestoneId;
     private String priority;
     private Boolean isPrivate;
+    private Boolean timeEstimate;
     private Integer timeEstimateMinutes;
     private Boolean isDependent;
     private Long dependentTaskId;

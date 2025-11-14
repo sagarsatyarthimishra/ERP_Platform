@@ -47,4 +47,21 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     // Or with a custom query
     @Query("SELECT a FROM Attendance a JOIN FETCH a.employee LEFT JOIN FETCH a.markedBy")
     List<Attendance> findAllWithEmployees();
+
+
+    @Query("select a from Attendance a where a.date = :date " +
+            "and (lower(coalesce(a.clockInWorkingFrom,'')) like concat('%', lower(:keyword), '%') " +
+            "or lower(coalesce(a.clockOutWorkingFrom,'')) like concat('%', lower(:keyword), '%'))")
+    List<Attendance> findByDateAndWorkingFromLike(@Param("date") LocalDate date,
+                                                  @Param("keyword") String keyword);
+
+    /**
+     * Same as above but for a date range [from..to]
+     */
+    @Query("select a from Attendance a where a.date >= :from and a.date <= :to " +
+            "and (lower(coalesce(a.clockInWorkingFrom,'')) like concat('%', lower(:keyword), '%') " +
+            "or lower(coalesce(a.clockOutWorkingFrom,'')) like concat('%', lower(:keyword), '%'))")
+    List<Attendance> findByDateBetweenAndWorkingFromLike(@Param("from") LocalDate from,
+                                                         @Param("to") LocalDate to,
+                                                         @Param("keyword") String keyword);
 }

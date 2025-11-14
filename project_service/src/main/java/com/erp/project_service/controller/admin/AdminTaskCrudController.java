@@ -47,8 +47,9 @@ public class AdminTaskCrudController {
     @PatchMapping("/{taskId}/status")
     public ResponseEntity<TaskDto> changeStatus(@PathVariable Long taskId, @RequestParam Long statusId) {
         String actor = SecurityUtils.getCurrentUserId();
-        Task t = taskRepository.findById(taskId).orElseThrow(() -> new NotFoundException("Task not found"));
-        Long projectId = taskRepository.getProjectById(t.getProjectId());
+        Task t = taskRepository.findById(taskId)
+                .orElseThrow(() -> new NotFoundException("Task not found"));
+        Long projectId = t.getProjectId(); // use the already loaded Task
         return ResponseEntity.ok(svc.changeStatus(projectId, taskId, statusId, actor));
     }
 

@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface DealCommentRepository extends JpaRepository<DealComment, Long> {
     List<DealComment> findByDealIdOrderByCreatedAtDesc(Long dealId);
+
+    void deleteByDealId(Long id);
 }

@@ -12,11 +12,17 @@ public class AttendanceDTO {
     private String employeeName;
     private String status; // You'll need to compute this based on entity data
 
+    // new fields you requested
+    private String profilePictureUrl;
+    private String departmentName;
+    private String designationName;
+
     // attendance details
     private Long attendanceId;
     private Boolean overwritten;
     private Boolean late;
     private Boolean halfDay;
+
 
     private LocalTime clockInTime;
     private String clockInLocation;
@@ -37,12 +43,49 @@ public class AttendanceDTO {
 
     // Constructor from Entity
     public AttendanceDTO(com.erp.employee_service.entity.attendance.Attendance attendance) {
+        if (attendance == null) return;
+
         this.date = attendance.getDate();
 
         // Map employee data
+        // Map employee data (null-safe)
         if (attendance.getEmployee() != null) {
-            this.employeeId = attendance.getEmployee().getEmployeeId(); // Assuming Employee has getEmployeeId()
-            this.employeeName = attendance.getEmployee() + " " + attendance.getEmployee();
+            var emp = attendance.getEmployee();
+            this.employeeId = attendance.getEmployee().getEmployeeId();
+            // Use getName(), not toString()
+            String name = attendance.getEmployee().getName();
+            this.employeeName = name != null ? name : attendance.getEmployee().getEmployeeId();
+
+            // profile picture
+            try {
+                String pic = emp.getProfilePictureUrl();
+                this.profilePictureUrl = (pic != null && !pic.isBlank()) ? pic : null;
+            } catch (Exception ignored) {
+                this.profilePictureUrl = null;
+            }
+
+            // department name (null-safe)
+            try {
+                var dept = emp.getDepartment();
+                if (dept != null) {
+                    String dname = dept.getDepartmentName();
+                    this.departmentName = (dname != null && !dname.isBlank()) ? dname : null;
+                }
+            } catch (Exception ignored) {
+                this.departmentName = null;
+            }
+
+            // designation name (null-safe)
+            try {
+                var des = emp.getDesignation();
+                if (des != null) {
+                    String ds = des.getDesignationName();
+                    this.designationName = (ds != null && !ds.isBlank()) ? ds : null;
+                }
+            } catch (Exception ignored) {
+                this.designationName = null;
+            }
+
         }
 
         // Map status - you'll need to compute this based on your business logic
@@ -62,7 +105,8 @@ public class AttendanceDTO {
         // Map marked by info
         if (attendance.getMarkedBy() != null) {
             this.markedById = attendance.getMarkedBy().getEmployeeId();
-            this.markedByName = attendance.getMarkedBy() + " " + attendance.getMarkedBy();
+            String mName = attendance.getMarkedBy().getName();
+            this.markedByName = mName != null ? mName : attendance.getMarkedBy().getEmployeeId();
         }
 
         // You'll need to set holiday and leave from external service or calculation

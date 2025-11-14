@@ -5,11 +5,11 @@ import com.erp.project_service.client.EmployeeClient;
 import com.erp.project_service.dto.common.ClientMetaDto;
 import com.erp.project_service.dto.common.EmployeeMetaDto;
 import com.erp.project_service.dto.file.FileMetaDto;
-import com.erp.project_service.dto.project.ProjectCreateRequest;
-import com.erp.project_service.dto.project.ProjectDto;
-import com.erp.project_service.dto.project.ProjectUpdateRequest;
+import com.erp.project_service.dto.project.*;
 import com.erp.project_service.entity.FileMeta;
 import com.erp.project_service.entity.Project;
+import com.erp.project_service.entity.ProjectStatus;
+import com.erp.project_service.exception.DuplicateResourceException;
 import com.erp.project_service.exception.NotFoundException;
 import com.erp.project_service.mapper.FileMetaMapper;
 import com.erp.project_service.mapper.ProjectMapper;
@@ -27,7 +27,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -49,6 +53,9 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @Transactional
     public ProjectDto createProject(ProjectCreateRequest req, String createdBy) {
+        if (req.getShortCode() != null && projectRepository.existsByShortCode(req.getShortCode())) {
+            throw new DuplicateResourceException("Project shortCode '" + req.getShortCode() + "' already exists");
+        }
     // Create project first
     Project p = ProjectMapper.toEntity(req);
     p.setCreatedBy(createdBy);
@@ -419,6 +426,121 @@ public class ProjectServiceImpl implements ProjectService {
                 .map(ProjectMapper::toDto)
                 .map(this::enrich)
                 .collect(Collectors.toList());
+    }
+
+    // inside ProjectServiceImpl class
+    @Override
+    @Transactional(readOnly = true)
+    public ClientProjectStatsDto getClientProjectStats(String clientId) {
+        if (clientId == null || clientId.trim().isEmpty()) {
+            return new ClientProjectStatsDto(0L, BigDecimal.ZERO);
+        }
+
+        // reuse existing repository method
+        List<Project> projects = projectRepository.findByClientId(clientId);
+
+        long count = projects == null ? 0L : projects.size();
+
+        BigDecimal total = projects == null
+                ? BigDecimal.ZERO
+                : projects.stream()
+                .map(p -> p.getBudget() == null ? BigDecimal.ZERO : p.getBudget())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new ClientProjectStatsDto(count, total);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EmployeeProjectCountDto getProjectCountForEmployee(String employeeId) {
+        if (employeeId == null || employeeId.trim().isEmpty()) {
+            return new EmployeeProjectCountDto(employeeId, 0L);
+        }
+
+        // Naive (but works) approach — reuses existing repository method patterns
+        long count = projectRepository.findAll().stream()
+                .filter(p -> p.getAssignedEmployeeIds() != null && p.getAssignedEmployeeIds().contains(employeeId))
+                .count();
+
+        return new EmployeeProjectCountDto(employeeId, count);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProjectCountsDto getProjectCounts() {
+        // statuses considered pending
+        List<ProjectStatus> pendingStatuses = Arrays.asList(
+                ProjectStatus.IN_PROGRESS,
+                ProjectStatus.NOT_STARTED,
+                ProjectStatus.ON_HOLD
+        );
+
+        // Use Asia/Kolkata explicitly to match your timezone note
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+
+        long pending = 0L;
+        long overdue = 0L;
+        try {
+            pending = projectRepository.countByProjectStatusIn(pendingStatuses);
+            overdue = projectRepository.countByProjectStatusInAndDeadlineBeforeAndNoDeadlineFalse(pendingStatuses, today);
+        } catch (Exception ex) {
+            log.warn("Failed to run optimized counts via repository methods, falling back to in-memory scan: {}", ex.getMessage());
+            // fallback - safe but less efficient
+            pending = projectRepository.findAll()
+                    .stream()
+                    .filter(p -> p.getProjectStatus() != null && pendingStatuses.contains(p.getProjectStatus()))
+                    .count();
+
+            overdue = projectRepository.findAll()
+                    .stream()
+                    .filter(p -> p.getProjectStatus() != null && pendingStatuses.contains(p.getProjectStatus()))
+                    .filter(p -> !Boolean.TRUE.equals(p.isNoDeadline()))
+                    .filter(p -> p.getDeadline() != null && p.getDeadline().isBefore(today))
+                    .count();
+        }
+
+        return new ProjectCountsDto(pending, overdue);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProjectCountsDto getProjectCountsForEmployee(String employeeId) {
+        if (employeeId == null || employeeId.trim().isEmpty()) {
+            return new ProjectCountsDto(0L, 0L);
+        }
+
+        List<ProjectStatus> pendingStatuses = Arrays.asList(
+                ProjectStatus.IN_PROGRESS,
+                ProjectStatus.NOT_STARTED,
+                ProjectStatus.ON_HOLD
+        );
+
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+
+        long pending = 0L;
+        long overdue = 0L;
+        try {
+            pending = projectRepository.countByEmployeeAndStatuses(employeeId, pendingStatuses);
+            overdue = projectRepository.countOverdueByEmployeeAndStatuses(employeeId, pendingStatuses, today);
+        } catch (Exception ex) {
+            log.warn("Repo optimized counts failed for employee {}, falling back to in-memory scan: {}", employeeId, ex.getMessage());
+            // fallback safe approach
+            pending = projectRepository.findAll()
+                    .stream()
+                    .filter(p -> p.getAssignedEmployeeIds() != null && p.getAssignedEmployeeIds().contains(employeeId))
+                    .filter(p -> p.getProjectStatus() != null && pendingStatuses.contains(p.getProjectStatus()))
+                    .count();
+
+            overdue = projectRepository.findAll()
+                    .stream()
+                    .filter(p -> p.getAssignedEmployeeIds() != null && p.getAssignedEmployeeIds().contains(employeeId))
+                    .filter(p -> p.getProjectStatus() != null && pendingStatuses.contains(p.getProjectStatus()))
+                    .filter(p -> !Boolean.TRUE.equals(p.isNoDeadline()))
+                    .filter(p -> p.getDeadline() != null && p.getDeadline().isBefore(today))
+                    .count();
+        }
+
+        return new ProjectCountsDto(pending, overdue);
     }
 
 }

@@ -39,6 +39,7 @@ services:
     environment:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - INTERNAL_API_KEY=K3y!9xR7zTq2Lp8
+#      - JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true
     depends_on:
       - eureka-server
     networks:

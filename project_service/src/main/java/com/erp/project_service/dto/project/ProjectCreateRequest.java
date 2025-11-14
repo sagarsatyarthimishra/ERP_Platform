@@ -27,7 +27,7 @@ public class ProjectCreateRequest {
     private Boolean noDeadline = false;
 
     private String category;
-    private Long departmentId; // from employee-service
+    private String department; // from employee-service
     private String clientId; // from client-service
     private MultipartFile companyFile;
     private Set<String> assignedEmployeeIds;

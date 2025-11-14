@@ -1,6 +1,7 @@
 package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.common.EmployeeMetaDto;
+import com.erp.project_service.dto.project.ProjectCountsDto;
 import com.erp.project_service.dto.project.ProjectDto;
 import com.erp.project_service.mapper.ProjectDtoEnricher;
 import com.erp.project_service.service.interfaces.ProjectService;
@@ -95,6 +96,14 @@ public class ProjectController {
         dto.setProjectAdmin(null);
         dto.setIsRequesterProjectAdmin(Boolean.FALSE); // override for response
         return ResponseEntity.ok(dto);
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/counts/me")
+    public ResponseEntity<ProjectCountsDto> getMyProjectCounts() {
+        String me = SecurityUtils.getCurrentUserId();
+        ProjectCountsDto counts = projectService.getProjectCountsForEmployee(me);
+        return ResponseEntity.ok(counts);
     }
 
 }

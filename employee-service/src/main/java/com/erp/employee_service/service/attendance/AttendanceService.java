@@ -549,4 +549,39 @@ public class AttendanceService {
                 .map(attendance -> new AttendanceDTO(attendance))
                 .collect(Collectors.toList());
     }
+
+    @Transactional(readOnly = true)
+    public List<com.erp.employee_service.dto.attendance.AttendanceDTO> getWorkFromHomeOnDate(LocalDate date) {
+        if (date == null) throw new IllegalArgumentException("date required");
+
+        // keyword to match - "home" is generic and will match WorkFromHome, Home, WFH-containing strings
+        String kw = "home";
+
+        List<Attendance> attendances = attendanceRepository.findByDateAndWorkingFromLike(date, kw);
+
+        // convert to DTO (AttendanceDTO has constructor from Attendance)
+        List<com.erp.employee_service.dto.attendance.AttendanceDTO> dtos = attendances.stream()
+                .map(att -> new com.erp.employee_service.dto.attendance.AttendanceDTO(att))
+                .collect(Collectors.toList());
+
+        return dtos;
+    }
+
+    /**
+     * Return list of AttendanceDTO for employees who worked from home in the date range (inclusive).
+     */
+    @Transactional(readOnly = true)
+    public List<com.erp.employee_service.dto.attendance.AttendanceDTO> getWorkFromHomeBetween(LocalDate from, LocalDate to) {
+        if (from == null || to == null) throw new IllegalArgumentException("from and to required");
+        if (to.isBefore(from)) throw new IllegalArgumentException("to must not be before from");
+
+        String kw = "home";
+        List<Attendance> attendances = attendanceRepository.findByDateBetweenAndWorkingFromLike(from, to, kw);
+
+        List<com.erp.employee_service.dto.attendance.AttendanceDTO> dtos = attendances.stream()
+                .map(att -> new com.erp.employee_service.dto.attendance.AttendanceDTO(att))
+                .collect(Collectors.toList());
+
+        return dtos;
+    }
 }

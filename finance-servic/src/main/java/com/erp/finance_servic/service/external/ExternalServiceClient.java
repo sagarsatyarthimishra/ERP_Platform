@@ -4,6 +4,7 @@ import com.erp.finance_servic.client.ClientServiceClient;
 import com.erp.finance_servic.client.ProjectServiceClient;
 import com.erp.finance_servic.dto.invoice.response.ClientResponse;
 import com.erp.finance_servic.dto.invoice.response.ProjectResponse;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,9 +23,36 @@ public class ExternalServiceClient {
     @Value("${internal.api.key}")
     private String internalApiKey;
 
+//    public ProjectResponse getProjectById(String projectId) {
+//        try {
+//            return projectServiceClient.getProjectById(projectId, internalApiKey);
+//        } catch (Exception e) {
+//            log.error("Failed to fetch project by id {} : {}", projectId, e.getMessage(), e);
+//            throw new RuntimeException("Failed to fetch project details: " + e.getMessage(), e);
+//        }
+//    }
+
     public ProjectResponse getProjectById(String projectId) {
         try {
             return projectServiceClient.getProjectById(projectId, internalApiKey);
+        } catch (FeignException fe) {
+            int status = fe.status();
+            String body = "";
+            try { body = fe.contentUTF8(); } catch (Exception ignored) {}
+            log.warn("Feign error fetching project {} -> status: {}, body: {}", projectId, status, body);
+
+            // treat 404 as not found
+            if (status == 404) {
+                return null;
+            }
+
+            // some services return 500 with message "Project not found" — handle that too
+            if (status >= 500 && body != null && body.toLowerCase().contains("project not found")) {
+                return null;
+            }
+
+            // all other feign errors: rethrow as runtime to surface properly
+            throw new RuntimeException("Failed to fetch project details: " + fe.getMessage(), fe);
         } catch (Exception e) {
             log.error("Failed to fetch project by id {} : {}", projectId, e.getMessage(), e);
             throw new RuntimeException("Failed to fetch project details: " + e.getMessage(), e);

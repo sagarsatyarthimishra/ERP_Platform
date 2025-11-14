@@ -9,8 +9,8 @@ spring:
       max-request-size: 10MB
   datasource:
     url: ${DB_URL_CLIENT}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${user}
+    password: ${password}
   jpa:
     hibernate:
       ddl-auto: update
@@ -49,3 +49,23 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://eureka-server:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: false
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+    instance-id: ${spring.application.name}:${random.value}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,env,metrics  # at minimum health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    # if you have DB, you can enable db check; otherwise default simple is fine
+    db:
+      enabled: true

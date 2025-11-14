@@ -28,7 +28,7 @@ public class TaskCreateRequestConverter {
                                           String assignedEmployeeIds, String description,
                                           String labelIds, String milestoneId, String priority,
                                           String isPrivate, String timeEstimateMinutes,
-                                          String isDependent, String dependentTaskId) {
+                                          String isDependent, String dependentTaskId,String timeEstimate) {
 
         TaskCreateRequest request = new TaskCreateRequest();
 
@@ -107,6 +107,10 @@ public class TaskCreateRequestConverter {
 
         if (StringUtils.hasText(isPrivate)) {
             request.setIsPrivate(Boolean.parseBoolean(isPrivate));
+        }
+
+        if (StringUtils.hasText(timeEstimate)) {
+            request.setTimeEstimate(Boolean.parseBoolean(timeEstimate));
         }
 
         if (StringUtils.hasText(timeEstimateMinutes)) {

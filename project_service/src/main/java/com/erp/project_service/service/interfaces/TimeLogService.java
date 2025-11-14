@@ -1,7 +1,6 @@
 package com.erp.project_service.service.interfaces;
 
-import com.erp.project_service.dto.timesheet.TimeLogCreateRequest;
-import com.erp.project_service.dto.timesheet.TimeLogDto;
+import com.erp.project_service.dto.timesheet.*;
 
 import java.util.List;
 
@@ -14,4 +13,15 @@ public interface TimeLogService {
     List<TimeLogDto> listAll();
 
     List<TimeLogDto> listByProject(Long projectId, String actor);
+
+    EmployeeTimeLogHoursDto getTotalHoursForEmployee(String employeeId);
+
+    // New:
+    TimeLogDayResponse getTimeLogsForEmployeeOnDate(String employeeId, java.time.LocalDate date);
+    java.util.List<TimeLogDaySummaryDto> getWeekSummaryForEmployee(String employeeId, java.time.LocalDate weekStartDate);
+
+    // Add method to interface
+    List<TimeLogDto> listByTask(Long taskId, String actor);
+
+
 }

@@ -6,8 +6,8 @@ spring:
     name: project-service
   datasource:
     url: ${DB_URL_PROJECT}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${user}
+    password: ${password}
   jpa:
     hibernate:
       ddl-auto: update  # Change from 'update' to 'validate' or 'none'

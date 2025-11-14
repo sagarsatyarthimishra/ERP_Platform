@@ -1,8 +1,6 @@
 package com.erp.project_service.service.interfaces;
 
-import com.erp.project_service.dto.task.EmployeeTaskCreateRequest;
-import com.erp.project_service.dto.task.TaskCreateRequest;
-import com.erp.project_service.dto.task.TaskDto;
+import com.erp.project_service.dto.task.*;
 
 import java.util.List;
 
@@ -21,4 +19,8 @@ public interface TaskService {
     void deleteTaskById(Long taskId, String actor);
     List<TaskDto> getAllWaititngTask(String status);
 
+    EmployeeTaskCountDto getAssignedTaskCount(String employeeId);
+
+    TaskCountsDto getAllTasksCounts(); // admin global counts
+    TaskCountsDto getTasksCountsForEmployee(String employeeId); // employee scoped
 }

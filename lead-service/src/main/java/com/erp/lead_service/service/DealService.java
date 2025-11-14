@@ -1,7 +1,9 @@
 package com.erp.lead_service.service;
 
+import com.erp.lead_service.dto.Import.ImportResult;
 import com.erp.lead_service.dto.deal.*;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -22,4 +24,11 @@ public interface DealService {
     DealResponseDto updateDeal(Long dealId, DealRequestDto dto, String authHeader);
 
     List<DealResponseDto> getDealByLeadId(Long id, String auth);
+
+    List<ImportResult> importDealsFromCsv(MultipartFile file, String authHeader);
+
+    DealStatsDto getGlobalDealStats(String authHeader);
+
+
+    void deleteDeal(Long id, String authHeader);
 }
