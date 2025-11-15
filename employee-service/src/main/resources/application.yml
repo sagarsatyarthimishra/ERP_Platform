@@ -50,3 +50,8 @@ jwt:
 internal:
   api:
     key: ${INTERNAL_API_KEY:K3y!9xR7zTq2Lp8}
+
+# push related
+push:
+  expo:
+    api: https://exp.host/--/api/v2/push/send

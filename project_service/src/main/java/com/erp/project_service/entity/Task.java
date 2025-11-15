@@ -53,6 +53,13 @@ public class Task extends BaseAuditable {
     private TaskStage taskStage;
 
 
+    @Column(name = "hours_logged_minutes")
+    private Long hoursLoggedMinutes = 0L; // persisted sum of minutes
+
+    @Column(name = "completed_on")
+    private LocalDate completedOn;
+
+
     // assigned employee ids
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "task_assigned_employees", joinColumns = @JoinColumn(name = "task_id"))

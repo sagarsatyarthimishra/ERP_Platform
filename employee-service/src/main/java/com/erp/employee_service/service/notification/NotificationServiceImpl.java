@@ -7,6 +7,7 @@ import com.erp.employee_service.entity.notification.Notification;
 import com.erp.employee_service.exception.ResourceNotFoundException;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.repository.NotificationRepository;
+import com.erp.employee_service.service.pushNotification.PushService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -28,6 +30,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository repo;
     private final EmployeeRepository employeeRepo;
+    private final PushService pushService;
 
     @Override
     @Transactional(readOnly = true)
@@ -94,6 +97,17 @@ public class NotificationServiceImpl implements NotificationService {
             n.setCreatedAt(LocalDateTime.now());
 
             repo.save(n);
+            // after repo.save(n);
+            try {
+                Map<String,String> data = Map.of(
+                        "module","employee",
+                        "notificationId", String.valueOf(n.getId())
+                );
+                pushService.sendPushToUser(n.getReceiver().getEmployeeId(), n.getTitle(), n.getMessage(), data);
+            } catch (Exception ex) {
+                log.warn("Push send failed for notification {}: {}", n.getId(), ex.getMessage());
+            }
+
             log.info("Notification sent successfully from {} to {}",
                     sender != null ? sender.getEmployeeId() : "system",
                     receiver.getEmployeeId());
@@ -129,6 +143,16 @@ public class NotificationServiceImpl implements NotificationService {
                 n.setCreatedAt(LocalDateTime.now());
 
                 repo.save(n);
+                // after repo.save(n);
+                try {
+                    Map<String,String> data = Map.of(
+                            "module","employee",
+                            "notificationId", String.valueOf(n.getId())
+                    );
+                    pushService.sendPushToUser(n.getReceiver().getEmployeeId(), n.getTitle(), n.getMessage(), data);
+                } catch (Exception ex) {
+                    log.warn("Push send failed for notification {}: {}", n.getId(), ex.getMessage());
+                }
             }
 
             log.info("Bulk notification sent successfully to {} employees", receiverEmployeeIds.size());

@@ -53,4 +53,8 @@ public class TaskDto {
     // 🔽 per-user view state
     private Boolean pinned;     // true/false
     private Instant pinnedAt;
+
+    private Long hoursLoggedMinutes; // total minutes logged on task
+    private Double hoursLogged;      // minutes/60.0, rounded to 2 decimals
+    private LocalDate completedOn;
 }

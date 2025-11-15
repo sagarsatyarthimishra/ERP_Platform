@@ -29,4 +29,8 @@ public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
                                                       @Param("from") java.time.LocalDate from,
                                                       @Param("to") java.time.LocalDate to);
 
+    // returns total duration minutes for a task (or null if none)
+    @Query("select sum(t.durationMinutes) from TimeLog t where t.taskId = :taskId")
+    Long sumDurationMinutesByTaskId(@Param("taskId") Long taskId);
+
 }
