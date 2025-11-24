@@ -28,6 +28,11 @@ public class DealResponseDto {
     // NEW: show lead's name & mobile in deal response
     private String leadName;
     private String leadMobile;
+    //New
+    private String leadEmail;
+    private String leadCompany;
+
+    private LocalDate expectedCloseDate;
     private String pipeline;
     private String dealCategory;
     private LocalDateTime createdAt;

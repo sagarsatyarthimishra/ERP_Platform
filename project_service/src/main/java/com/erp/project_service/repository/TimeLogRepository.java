@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
@@ -33,4 +34,6 @@ public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
     @Query("select sum(t.durationMinutes) from TimeLog t where t.taskId = :taskId")
     Long sumDurationMinutesByTaskId(@Param("taskId") Long taskId);
 
+    // ✅ NEW: ek employee + task + date pe sirf ek timelog allow
+    boolean existsByEmployeeIdAndTaskIdAndStartDate(String employeeId, Long taskId, LocalDate startDate);
 }

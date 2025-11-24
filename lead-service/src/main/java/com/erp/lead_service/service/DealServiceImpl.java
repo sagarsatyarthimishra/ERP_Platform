@@ -109,6 +109,8 @@ public class DealServiceImpl implements DealService {
         return dealMapper.toDto(saved);
     }
 
+
+
     @Override
     public DealResponseDto getDealById(Long id, String authHeader) {
         Deal deal = dealRepository.findById(id)

@@ -24,7 +24,6 @@ public class DealEmployeeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> assign(@PathVariable Long dealId, @RequestBody Map<String, Object> body,
                                        @RequestHeader(value = "Authorization", required = false) String auth) {
         @SuppressWarnings("unchecked")
@@ -34,7 +33,6 @@ public class DealEmployeeController {
     }
 
     @DeleteMapping("/{employeeId}")
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<Void> remove(@PathVariable Long dealId, @PathVariable String employeeId,
                                        @RequestHeader(value = "Authorization", required = false) String auth) {
         service.removeEmployee(dealId, employeeId, auth);

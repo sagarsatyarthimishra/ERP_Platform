@@ -570,6 +570,7 @@ package com.erp.project_service.service.impl;
 import com.erp.project_service.client.EmployeeClient;
 import com.erp.project_service.dto.common.EmployeeMetaDto;
 import com.erp.project_service.dto.timesheet.*;
+import com.erp.project_service.entity.Task;
 import com.erp.project_service.entity.TimeLog;
 import com.erp.project_service.exception.AccessDeniedException;
 import com.erp.project_service.exception.NotFoundException;
@@ -965,6 +966,104 @@ public class TimeLogServiceImpl implements TimeLogService {
         // Fetch timelogs
         List<TimeLog> timeLogs = repo.findByTaskId(taskId);
         return toDtoListWithEmployeeAndProjectDetails(timeLogs);
+    }
+
+    @Override
+    @Transactional
+    public WeeklyTimeLogCreateResponse createWeekly(String actor, WeeklyTimeLogCreateRequest req) {
+        if (req == null || req.getDays() == null || req.getDays().isEmpty()) {
+            throw new IllegalArgumentException("At least one day entry is required");
+        }
+
+        // Employee to fill = request ka employeeId (admin case) ya current user
+        String employeeId = (req.getEmployeeId() == null || req.getEmployeeId().isBlank())
+                ? SecurityContextHolder.getContext().getAuthentication().getName()
+                : req.getEmployeeId();
+
+//        // Non-admin only apne liye hi bhar sakta hai
+//        if (!hasAdminRole() && !actor.equals(actor)) {
+//            throw new AccessDeniedException("You can only fill your own weekly timesheet");
+//        }
+
+        if (req.getTaskId() == null) {
+            throw new IllegalArgumentException("Task ID is required for weekly timelog");
+        }
+
+        Task task = taskRepository.findById(req.getTaskId()).orElse(null);
+
+        // Employee assignment validate (project + task)
+        validateEmployeeAssignment(employeeId, task.getProjectId(), req.getTaskId());
+
+        List<TimeLogDto> created = new ArrayList<>();
+        List<LocalDate> alreadyFilled = new ArrayList<>();
+        List<LocalDate> invalidDates = new ArrayList<>();
+
+        // Same start time for all entries = jab user ne weekly submit kiya
+        LocalTime startTime = LocalTime.now();
+
+        for (WeeklyTimeLogDayRequest dayReq : req.getDays()) {
+            if (dayReq == null || dayReq.getDate() == null) {
+                continue;
+            }
+
+            LocalDate date = dayReq.getDate();
+
+            // hours missing / <= 0 -> skip + invalid list
+            if (dayReq.getHours() == null || dayReq.getHours().compareTo(BigDecimal.ZERO) <= 0) {
+                invalidDates.add(date);
+                continue;
+            }
+
+            // Check existing timelog for this employee + task + date
+            boolean exists = repo.existsByEmployeeIdAndTaskIdAndStartDate(employeeId, req.getTaskId(), date);
+            if (exists) {
+                alreadyFilled.add(date);
+                continue;
+            }
+
+            // Hours -> minutes
+            long minutes = dayReq.getHours()
+                    .multiply(BigDecimal.valueOf(60))
+                    .setScale(0, RoundingMode.HALF_EVEN)
+                    .longValue();
+
+            // End time = startTime + working duration
+            LocalTime endTime = startTime.plusMinutes(minutes);
+
+            TimeLog t = TimeLog.builder()
+                    .employeeId(actor)
+                    .projectId(task.getProjectId())
+                    .taskId(req.getTaskId())
+                    .startDate(date)
+                    .startTime(startTime)
+                    .endDate(date)
+                    .endTime(endTime)
+                    .memo(dayReq.getMemo())
+                    .durationMinutes(minutes) // direct set, fir bhi safe hai
+                    .build();
+
+            t.setCreatedBy(actor);
+
+            // Extra safety: recompute from start/end
+            computeDuration(t);
+
+            TimeLog saved = repo.save(t);
+
+            // Notification + activity
+            sendTimeLogNotification(actor, employeeId, t.getProjectId(), saved.getDurationMinutes(), "CREATED");
+            activityService.record(t.getProjectId(), actor, "TIMELOG_CREATED", String.valueOf(saved.getId()));
+
+            created.add(toDtoWithEmployeeAndProjectDetails(saved));
+        }
+
+        return WeeklyTimeLogCreateResponse.builder()
+                .employeeId(employeeId)
+                .projectId(req.getProjectId())
+                .taskId(req.getTaskId())
+                .createdLogs(created)
+                .alreadyFilledDates(alreadyFilled)
+                .skippedInvalidDates(invalidDates)
+                .build();
     }
 
     // NEW METHOD: Validate user has access to project

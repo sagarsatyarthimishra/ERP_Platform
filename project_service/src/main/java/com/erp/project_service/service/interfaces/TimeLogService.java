@@ -24,4 +24,6 @@ public interface TimeLogService {
     List<TimeLogDto> listByTask(Long taskId, String actor);
 
 
+    // ✅ NEW
+    WeeklyTimeLogCreateResponse createWeekly(String actor, WeeklyTimeLogCreateRequest request);
 }

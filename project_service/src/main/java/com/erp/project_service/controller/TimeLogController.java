@@ -128,4 +128,20 @@ public class TimeLogController {
         return ResponseEntity.ok(svc.listByTask(taskId, actor));
     }
 
+    /**
+     * Weekly timelog create:
+     * - Body: WeeklyTimeLogCreateRequest
+     * - For each filled date -> new timelog
+     * - Existing date (same employee+task+date) -> skip, response me alreadyFilled
+     */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @PostMapping("/weekly")
+    public ResponseEntity<WeeklyTimeLogCreateResponse> createWeekly(
+            @RequestBody WeeklyTimeLogCreateRequest req) {
+
+        String actor = SecurityUtils.getCurrentUserId();
+        WeeklyTimeLogCreateResponse resp = svc.createWeekly(actor, req);
+        return ResponseEntity.status(201).body(resp);
+    }
+
 }
