@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 
 @Data
 @NoArgsConstructor
@@ -16,6 +17,6 @@ public class ChatRoomResponse {
     private EmployeeDTO participant1Details;
     private EmployeeDTO participant2Details;
     private ChatMessageResponse lastMessage;
-    private LocalDateTime updatedAt;
+    private ZonedDateTime updatedAt;
     private Long unreadCount;
 }

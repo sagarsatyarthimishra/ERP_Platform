@@ -9,10 +9,7 @@ import com.erp.employee_service.entity.attendance.Attendance;
 import com.erp.employee_service.entity.holiday.Holiday;
 import com.erp.employee_service.entity.leave.Leave;
 import com.erp.employee_service.entity.leave.LeaveStatus;
-import com.erp.employee_service.repository.EmployeeRepository;
-import com.erp.employee_service.repository.AttendanceRepository;
-import com.erp.employee_service.repository.HolidayRepository;
-import com.erp.employee_service.repository.LeaveRepository;
+import com.erp.employee_service.repository.*;
 import com.erp.employee_service.service.notification.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,17 +29,21 @@ public class AttendanceService {
     private final LeaveRepository leaveRepository;
     private final HolidayRepository holidayRepository;
     private final NotificationService notificationService;
+    private final AttendanceActivityRepository attendanceActivityRepository; // 👈 inject this
+
 
     public AttendanceService(AttendanceRepository attendanceRepository,
                              EmployeeRepository employeeRepository,
                              LeaveRepository leaveRepository,
                              HolidayRepository holidayRepository,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             AttendanceActivityRepository attendanceActivityRepository) {
         this.attendanceRepository = attendanceRepository;
         this.employeeRepository = employeeRepository;
         this.leaveRepository = leaveRepository;
         this.holidayRepository = holidayRepository;
         this.notificationService = notificationService;
+        this.attendanceActivityRepository = attendanceActivityRepository;
     }
 
     @Transactional
@@ -394,6 +395,20 @@ public class AttendanceService {
         return summary;
     }
 
+//    /**
+//     * Delete attendance for specific employee and date
+//     */
+//    @Transactional
+//    public void deleteAttendance(String employeeId, LocalDate date) {
+//        Employee employee = employeeRepository.findById(employeeId)
+//                .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + employeeId));
+//
+//        attendanceRepository.deleteByEmployeeAndDate(employee, date);
+//        log.info("Deleted attendance for employee {} on date {}", employeeId, date);
+//
+//        // Send notification about attendance deletion
+//        sendAttendanceDeletionNotification(employee, date);
+//    }
     /**
      * Delete attendance for specific employee and date
      */
@@ -402,10 +417,24 @@ public class AttendanceService {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new IllegalArgumentException("Employee not found: " + employeeId));
 
-        attendanceRepository.deleteByEmployeeAndDate(employee, date);
-        log.info("Deleted attendance for employee {} on date {}", employeeId, date);
+        // Pehle Attendance row nikaalo
+        Optional<Attendance> opt = attendanceRepository.findByEmployeeAndDate(employee, date);
+        if (opt.isEmpty()) {
+            log.info("No attendance found for employee {} on date {} to delete", employeeId, date);
+            return;
+        }
 
-        // Send notification about attendance deletion
+        Attendance attendance = opt.get();
+
+        // 1) Pehle saari activities delete karo jo is attendance se linked hain
+        attendanceActivityRepository.deleteByAttendance(attendance);
+
+        // 2) Ab attendance delete karo
+        attendanceRepository.delete(attendance);
+
+        log.info("Deleted attendance and activities for employee {} on date {}", employeeId, date);
+
+        // 3) Notification bhejna hai to (optional)
         sendAttendanceDeletionNotification(employee, date);
     }
 

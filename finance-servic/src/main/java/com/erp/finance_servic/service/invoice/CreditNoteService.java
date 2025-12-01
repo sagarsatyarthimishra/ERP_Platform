@@ -269,6 +269,7 @@ public class CreditNoteService {
                 .id(creditNote.getId())
                 .creditNoteNumber(creditNote.getCreditNoteNumber())
                 .creditNoteDate(creditNote.getCreditNoteDate())
+                .invoiceNumber(creditNote.getInvoice().getInvoiceNumber())
                 .currency(creditNote.getCurrency())
                 .adjustment(creditNote.getAdjustment())
                 .adjustmentPositive(creditNote.getAdjustmentPositive())

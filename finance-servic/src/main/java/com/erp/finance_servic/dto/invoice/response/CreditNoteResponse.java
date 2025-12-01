@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public class CreditNoteResponse {
     private Long id;
     private String creditNoteNumber;
+    private String invoiceNumber;
     private LocalDate creditNoteDate;
     private String currency;
     private BigDecimal adjustment;

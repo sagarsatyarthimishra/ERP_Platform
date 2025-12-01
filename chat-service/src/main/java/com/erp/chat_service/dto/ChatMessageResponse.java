@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 
 @Data
 @NoArgsConstructor
@@ -20,7 +21,7 @@ public class ChatMessageResponse {
     private MessageType messageType;
     private FileAttachmentDTO fileAttachment;
     private MessageStatus status;
-    private LocalDateTime createdAt;
+    private ZonedDateTime createdAt;
     private boolean deletedForCurrentUser;
     private EmployeeDTO senderDetails;
     private EmployeeDTO receiverDetails;
