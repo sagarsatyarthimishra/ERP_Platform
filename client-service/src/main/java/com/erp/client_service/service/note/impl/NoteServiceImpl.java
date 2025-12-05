@@ -45,6 +45,24 @@ public class NoteServiceImpl implements NoteService {
         repo.deleteById(noteId);
     }
 
+    @Override
+    public NoteDto updateNode(Long noteId, NoteDto dto) {
+        ClientNote n = repo.findById(noteId).orElseThrow(() -> new ResourceNotFoundException("Note not found"));
+        if (dto.getTitle() != null) {
+            n.setTitle(dto.getTitle());
+        }
+        if (dto.getDetail() != null) {
+            n.setDetail(dto.getDetail());
+        }
+        if (dto.getType() != null) {
+            n.setType(dto.getType());
+        }
+
+        ClientNote saved = repo.save(n);
+        NoteDto updated = toDto(saved);
+        return updated;
+    }
+
     private NoteDto toDto(ClientNote n) {
         return NoteDto.builder()
                 .id(n.getId())

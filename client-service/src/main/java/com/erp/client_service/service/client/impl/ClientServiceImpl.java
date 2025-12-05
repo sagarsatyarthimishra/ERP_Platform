@@ -100,10 +100,46 @@ public class ClientServiceImpl implements ClientService {
         return toDto(saved);
     }
 
+//    private String generateClientId() {
+//        long next = clientRepository.count() + 1;
+//        return String.format("CLI%03d", next);
+//    }
+
+//    @PersistenceContext
+//    private EntityManager em;
+//
+//    private String generateClientId() {
+//        Long seq = ((Number) em.createNativeQuery("SELECT nextval('client_id_seq')").getSingleResult()).longValue();
+//        return String.format("CLI%03d", seq);
+//    }
+
     private String generateClientId() {
-        long next = clientRepository.count() + 1;
-        return String.format("CLI%03d", next);
+
+        // Step 1: last client fetch + extract number
+        Client last = clientRepository.findTopByOrderByIdDesc().orElse(null);
+        int nextNum = 1;
+
+        if (last != null && last.getClientId() != null) {
+            String numeric = last.getClientId().replaceAll("\\D", "");
+            try {
+                nextNum = Integer.parseInt(numeric) + 1;
+            } catch (NumberFormatException ignore) {
+                nextNum = 1;
+            }
+        }
+
+        // Step 2: loop until we find NON-existing clientId
+        String id;
+        do {
+            id = String.format("CLI%03d", nextNum);  // format CLI001 etc
+            nextNum++;
+        } while (clientRepository.existsByClientId(id));
+
+        return id;
     }
+
+
+
 
     @Override
     public ClientResponseDto getClient(Long id) {

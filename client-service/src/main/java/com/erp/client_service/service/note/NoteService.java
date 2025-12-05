@@ -8,4 +8,6 @@ public interface NoteService {
     NoteDto addNote(Long clientId, NoteDto dto, String createdBy);
     List<NoteDto> listNotes(Long clientId);
     void deleteNote(Long noteId);
+
+    NoteDto updateNode(Long noteId, NoteDto dto);
 }

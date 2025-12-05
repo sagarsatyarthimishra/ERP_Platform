@@ -11,4 +11,7 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     Optional<Client> findByClientId(String clientId);
     Optional<Client> findByEmail(String email);
     Optional<Client> findByMobile(String mobile);
+
+    boolean existsByClientId(String clientId);
+    Optional<Client> findTopByOrderByIdDesc();
 }

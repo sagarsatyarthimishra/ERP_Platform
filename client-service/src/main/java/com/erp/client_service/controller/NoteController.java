@@ -20,6 +20,7 @@ public class NoteController {
     private final NoteService noteService;
     private final JwtUtil jwtUtil;
 
+
     @PostMapping
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     public ResponseEntity<NoteDto> addNote(
@@ -44,4 +45,11 @@ public class NoteController {
         noteService.deleteNote(noteId);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{noteId}")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<NoteDto> updateNote(@PathVariable Long noteId, @RequestBody NoteDto dto) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(noteService.updateNode(noteId, dto));
+    }
+
 }
