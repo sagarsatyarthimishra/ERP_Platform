@@ -47,4 +47,6 @@ public interface LeaveRepository extends JpaRepository<Leave, Long> {
     boolean existsByEmployeeAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(Employee emp, LeaveStatus leaveStatus, LocalDate date, LocalDate date1);
 
     boolean existsByEmployeeAndStatusAndSingleDate(Employee emp, LeaveStatus leaveStatus, LocalDate date);
+
+    void deleteByEmployeeEmployeeId(String employeeId);
 }

@@ -1,5 +1,6 @@
 package com.erp.project_service.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_taskstage_project", columnList = "project_id"),
         @Index(name = "idx_taskstage_position", columnList = "position")
 })
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Getter
 @Setter
 @NoArgsConstructor

@@ -876,23 +876,26 @@ public class TimeLogServiceImpl implements TimeLogService {
             minutesPerProject.merge(projId, minutes, Long::sum);
         }
 
-        // build segment list
+        // Inside getTimeLogsForEmployeeOnDate method, update the segment building section:
+
+// build segment list
         List<TimeLogSegmentDto> segments = minutesPerProject.entrySet().stream()
                 .map(e -> {
                     Long projId = e.getKey();
                     Long mins = e.getValue();
                     BigDecimal hrs = BigDecimal.valueOf(mins).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_EVEN);
 
-                    // Optionally fetch project name/color if you have projectRepository
                     String projectName = null;
+                    String projectShortCode = null;
                     String color = null;
+
                     try {
                         if (projId != -1L && projectRepository.existsById(projId)) {
                             var p = projectRepository.findById(projId).orElse(null);
                             if (p != null) {
                                 projectName = p.getName();
-                                // If your project has color code field, set color here
-                                // color = p.getColorCode();
+                                projectShortCode = p.getShortCode(); // या जो भी फ़ील्ड नाम हो
+                                // color = p.getColorCode(); // अगर color फ़ील्ड है
                             }
                         }
                     } catch (Exception ignored) {}
@@ -900,6 +903,7 @@ public class TimeLogServiceImpl implements TimeLogService {
                     return TimeLogSegmentDto.builder()
                             .projectId(projId == -1L ? null : projId)
                             .projectName(projectName)
+                            .projectShortCode(projectShortCode) // ✅ अब सेगमेंट में भी
                             .minutes(mins)
                             .hours(hrs)
                             .color(color)
@@ -1065,6 +1069,77 @@ public class TimeLogServiceImpl implements TimeLogService {
                 .skippedInvalidDates(invalidDates)
                 .build();
     }
+    //Adding new one
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<EmployeeTimesheetSummaryDto> getAllEmployeesTimesheetSummary() {
+        // सिर्फ ADMIN या MANAGER ही access कर सकते हैं
+        if (!hasAdminRole()) {
+            throw new AccessDeniedException("Only admin or manager can view all employees timesheets");
+        }
+
+        // सभी unique employee IDs जिनके time logs हैं
+        Set<String> employeeIds = repo.findAllDistinctEmployeeIds();
+
+        if (employeeIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<EmployeeTimesheetSummaryDto> result = new ArrayList<>();
+
+        // Batch में employee details fetch करने के लिए (performance के लिए)
+        Map<String, EmployeeMetaDto> employeeMetaMap = fetchEmployeeDetailsMap(employeeIds);
+
+        for (String employeeId : employeeIds) {
+            // इस employee के सभी time logs
+            List<TimeLog> employeeTimeLogs = repo.findByEmployeeId(employeeId);
+
+            if (!employeeTimeLogs.isEmpty()) {
+                // Time logs को DTO में convert
+                List<TimeLogDto> timeLogDtos = toDtoListWithEmployeeAndProjectDetails(employeeTimeLogs);
+
+                // Total hours calculate
+                Long totalMinutes = employeeTimeLogs.stream()
+                        .map(TimeLog::getDurationMinutes)
+                        .filter(Objects::nonNull)
+                        .mapToLong(Long::longValue)
+                        .sum();
+
+                BigDecimal totalHours = BigDecimal.valueOf(totalMinutes)
+                        .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_EVEN);
+
+                // Employee details
+                EmployeeMetaDto meta = employeeMetaMap.get(employeeId);
+                String employeeName = (meta != null && meta.getName() != null) ? meta.getName() : employeeId;
+                String employeeEmail = (meta != null && meta.getEmployeeId() != null) ?
+                        meta.getEmployeeId() + "@company.com" : "N/A";
+                String designation = (meta != null) ? meta.getDesignation() : null;
+                String department = (meta != null) ? meta.getDepartment() : null;
+
+                // DTO create करें
+                EmployeeTimesheetSummaryDto summary = EmployeeTimesheetSummaryDto.builder()
+                        .employeeId(employeeId)
+                        .employeeName(employeeName)
+                        .designation(designation)
+                        .employeeEmail(employeeEmail)
+                        .totalMinutes(totalMinutes)
+                        .totalHours(totalHours)
+                        .timeLogs(timeLogDtos)  // सारे time logs array में
+                        .build();
+
+                result.add(summary);
+            }
+        }
+
+        // Optional: employee name से sort करें
+        result.sort(Comparator.comparing(EmployeeTimesheetSummaryDto::getEmployeeName,
+                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+
+        return result;
+    }
+
+
 
     // NEW METHOD: Validate user has access to project
     private void validateUserProjectAccess(String userId, Long projectId) {
@@ -1084,6 +1159,7 @@ public class TimeLogServiceImpl implements TimeLogService {
         }
     }
 
+
     @Override
     public Long sumDurationMinutesByProject(Long projectId) {
         Long s = repo.sumDurationMinutesByProjectId(projectId);
@@ -1093,6 +1169,16 @@ public class TimeLogServiceImpl implements TimeLogService {
     // UPDATED METHOD: Convert single TimeLog to DTO with employee details AND project shortcode
     private TimeLogDto toDtoWithEmployeeAndProjectDetails(TimeLog timeLog) {
         TimeLogDto dto = TimeLogMapper.toDto(timeLog);
+
+        if(dto.getTaskId() == null) {
+            try {
+                Task task = taskRepository.findById(timeLog.getTaskId()).orElse(null);
+                dto.setTaskName(task.getTitle());
+            }
+            catch (Exception e) {
+                log.warn("Failed to fetch project shortcode for projectId: {}", timeLog.getTaskId(), e);
+            }
+        }
 
         // Fetch employee details
         try {
@@ -1109,6 +1195,8 @@ public class TimeLogServiceImpl implements TimeLogService {
         if (timeLog.getProjectId() != null) {
             try {
                 String shortCode = projectRepository.findShortCodeById(timeLog.getProjectId());
+                String projectName = projectRepository.findById(timeLog.getProjectId()).get().getName();
+                dto.setProjectName(projectName);
                 dto.setProjectShortCode(shortCode);
             } catch (Exception e) {
                 log.warn("Failed to fetch project shortcode for projectId: {}", timeLog.getProjectId(), e);
@@ -1119,28 +1207,76 @@ public class TimeLogServiceImpl implements TimeLogService {
     }
 
     // UPDATED METHOD: Convert list of TimeLogs to DTOs with employee details AND project shortcode
+//    private List<TimeLogDto> toDtoListWithEmployeeAndProjectDetails(List<TimeLog> timeLogs) {
+//        if (timeLogs == null || timeLogs.isEmpty()) {
+//            return Collections.emptyList();
+//        }
+//
+//        // Extract unique employee IDs
+//        Set<String> employeeIds = timeLogs.stream()
+//                .map(TimeLog::getEmployeeId)
+//                .filter(Objects::nonNull)
+//                .collect(Collectors.toSet());
+//
+//        // Extract unique project IDs for batch fetching shortcodes
+//        Set<Long> projectIds = timeLogs.stream()
+//                .map(TimeLog::getProjectId)
+//                .filter(Objects::nonNull)
+//                .collect(Collectors.toSet());
+//
+//        // Fetch employee details and create a map
+//        Map<String, EmployeeMetaDto> employeeMap = fetchEmployeeDetailsMap(employeeIds);
+//
+//        // NEW: Fetch project shortcodes and create a map
+//        Map<Long, String> projectShortCodeMap = fetchProjectShortCodesMap(projectIds);
+//
+//        // Convert to DTOs
+//        return timeLogs.stream().map(timeLog -> {
+//            TimeLogDto dto = TimeLogMapper.toDto(timeLog);
+//
+//            // Set employee details
+//            EmployeeMetaDto employeeDetail = employeeMap.get(timeLog.getEmployeeId());
+//            if (employeeDetail != null) {
+//                dto.setEmployees(List.of(employeeDetail));
+//            }
+//
+//            // NEW: Set project shortcode
+//            String shortCode = projectShortCodeMap.get(timeLog.getProjectId());
+//            if (shortCode != null) {
+//                dto.setProjectShortCode(shortCode);
+//            }
+//
+//            return dto;
+//        }).collect(Collectors.toList());
+//    }
+
+    // UPDATED METHOD: Convert list of TimeLogs to DTOs with employee details AND project shortcode
     private List<TimeLogDto> toDtoListWithEmployeeAndProjectDetails(List<TimeLog> timeLogs) {
         if (timeLogs == null || timeLogs.isEmpty()) {
             return Collections.emptyList();
         }
 
-        // Extract unique employee IDs
+        // Extract unique IDs
         Set<String> employeeIds = timeLogs.stream()
                 .map(TimeLog::getEmployeeId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        // Extract unique project IDs for batch fetching shortcodes
         Set<Long> projectIds = timeLogs.stream()
                 .map(TimeLog::getProjectId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        // Fetch employee details and create a map
-        Map<String, EmployeeMetaDto> employeeMap = fetchEmployeeDetailsMap(employeeIds);
+        Set<Long> taskIds = timeLogs.stream()
+                .map(TimeLog::getTaskId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        // NEW: Fetch project shortcodes and create a map
+        // Fetch all data in batches
+        Map<String, EmployeeMetaDto> employeeMap = fetchEmployeeDetailsMap(employeeIds);
+        Map<Long, String> projectNameMap = fetchProjectNamesMap(projectIds);
         Map<Long, String> projectShortCodeMap = fetchProjectShortCodesMap(projectIds);
+        Map<Long, String> taskNameMap = fetchTaskNamesMap(taskIds);
 
         // Convert to DTOs
         return timeLogs.stream().map(timeLog -> {
@@ -1152,14 +1288,62 @@ public class TimeLogServiceImpl implements TimeLogService {
                 dto.setEmployees(List.of(employeeDetail));
             }
 
-            // NEW: Set project shortcode
-            String shortCode = projectShortCodeMap.get(timeLog.getProjectId());
-            if (shortCode != null) {
-                dto.setProjectShortCode(shortCode);
+            // Set project details
+            if (timeLog.getProjectId() != null) {
+                dto.setProjectName(projectNameMap.get(timeLog.getProjectId()));
+                dto.setProjectShortCode(projectShortCodeMap.get(timeLog.getProjectId()));
+            }
+
+            // Set task name
+            if (timeLog.getTaskId() != null) {
+                dto.setTaskName(taskNameMap.get(timeLog.getTaskId()));
             }
 
             return dto;
         }).collect(Collectors.toList());
+    }
+
+
+    // NEW METHOD: Fetch project names and return as Map
+    private Map<Long, String> fetchProjectNamesMap(Set<Long> projectIds) {
+        Map<Long, String> projectMap = new HashMap<>();
+
+        if (projectIds == null || projectIds.isEmpty()) {
+            return projectMap;
+        }
+
+        // Fetch all projects at once
+        try {
+            List<com.erp.project_service.entity.Project> projects = projectRepository.findAllById(projectIds);
+            for (var project : projects) {
+                projectMap.put(project.getId(), project.getName());
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch project names: {}", e.getMessage());
+        }
+
+        return projectMap;
+    }
+
+    // NEW METHOD: Fetch task names and return as Map
+    private Map<Long, String> fetchTaskNamesMap(Set<Long> taskIds) {
+        Map<Long, String> taskMap = new HashMap<>();
+
+        if (taskIds == null || taskIds.isEmpty()) {
+            return taskMap;
+        }
+
+        // Fetch all tasks at once
+        try {
+            List<Task> tasks = taskRepository.findAllById(taskIds);
+            for (var task : tasks) {
+                taskMap.put(task.getId(), task.getTitle());
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch task names: {}", e.getMessage());
+        }
+
+        return taskMap;
     }
 
     // NEW METHOD: Fetch project shortcodes and return as Map

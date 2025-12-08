@@ -21,6 +21,8 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     List<ChatMessage> findByChatRoomId(String chatRoomId);
 
     List<ChatMessage> findByReceiverIdAndStatus(String receiverId, MessageStatus status);
+    Optional<ChatMessage> findFirstByChatRoomIdOrderByCreatedAtDesc(String chatRoomId);
+
 
     @Modifying
     @Query("UPDATE ChatMessage cm SET cm.status = :status WHERE cm.id IN :messageIds")

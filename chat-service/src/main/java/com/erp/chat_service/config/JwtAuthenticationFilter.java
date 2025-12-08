@@ -1,6 +1,5 @@
 package com.erp.chat_service.config;
 
-
 import com.erp.chat_service.util.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,6 +13,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Collections;
 
+/**
+ * Validates Bearer JWT on REST requests and sets SecurityContext.
+ * No static-token logic — expects valid JWT from auth-service.
+ */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
@@ -28,7 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        // Skip WebSocket endpoints as they're handled by AuthChannelInterceptor
+        // Skip WebSocket handshake endpoint - WebSocket auth handled separately by AuthChannelInterceptor
         if (path.startsWith("/ws-chat")) {
             filterChain.doFilter(request, response);
             return;
@@ -44,13 +47,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             try {
-                String token = authHeader.substring(7);
+                String token = authHeader.substring(7).trim();
                 if (jwtUtil.validateToken(token)) {
-                    String employeeId = jwtUtil.extractEmployeeId(token); // Changed from Long to String
+                    String employeeId = jwtUtil.extractEmployeeId(token); // returns String
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
-                                    employeeId, // Now String instead of Long
+                                    employeeId,
                                     null,
                                     Collections.singletonList(new SimpleGrantedAuthority("ROLE_EMPLOYEE"))
                             );
@@ -59,12 +62,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             } catch (Exception e) {
                 logger.warn("JWT token validation failed: " + e.getMessage());
-                // Continue with the filter chain even if token is invalid
-                // The controller methods will handle authentication failures
+                // Continue filter chain without authentication
             }
-        } else {
-            // If no Authorization header, continue but authentication will be null
-            // This allows public endpoints to work
         }
 
         filterChain.doFilter(request, response);

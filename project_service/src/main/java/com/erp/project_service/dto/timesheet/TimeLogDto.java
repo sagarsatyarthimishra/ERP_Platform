@@ -14,7 +14,9 @@ public class TimeLogDto {
     private Long id;
     private Long projectId;
     private String projectShortCode; // ✅ NEW FIELD
+    private  String projectName;
     private Long taskId;
+    private String taskName;
     private String employeeId;
     private List<EmployeeMetaDto> employees;
     private LocalDate startDate;

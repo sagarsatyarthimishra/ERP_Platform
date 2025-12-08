@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
     List<Notification> findByReceiverOrderByCreatedAtDesc(Employee receiver);
+
+    void deleteBySenderEmployeeIdOrReceiverEmployeeId(String employeeId, String employeeId1);
 }

@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
     List<TimeLog> findByEmployeeId(String employeeId);
@@ -36,4 +37,8 @@ public interface TimeLogRepository extends JpaRepository<TimeLog, Long> {
 
     // ✅ NEW: ek employee + task + date pe sirf ek timelog allow
     boolean existsByEmployeeIdAndTaskIdAndStartDate(String employeeId, Long taskId, LocalDate startDate);
+
+
+    @Query("SELECT DISTINCT t.employeeId FROM TimeLog t ORDER BY t.employeeId")
+    Set<String> findAllDistinctEmployeeIds();
 }

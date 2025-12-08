@@ -144,4 +144,15 @@ public class TimeLogController {
         return ResponseEntity.status(201).body(resp);
     }
 
+    @GetMapping("/summary")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<List<EmployeeTimesheetSummaryDto>> getAllEmployeesTimesheets() {
+
+        List<EmployeeTimesheetSummaryDto> timesheets;
+        timesheets = svc.getAllEmployeesTimesheetSummary();
+
+        return ResponseEntity.ok(timesheets);
+    }
+
+
 }

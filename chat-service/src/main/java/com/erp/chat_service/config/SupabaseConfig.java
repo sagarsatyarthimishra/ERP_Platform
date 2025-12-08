@@ -93,12 +93,22 @@ public class SupabaseConfig {
     }
 
     private S3Client createMockS3Client() {
-        log.warn("Using mock S3 client - files will NOT be uploaded to Supabase");
-        return new S3Client() {
-            @Override public String serviceName() { return "MockS3"; }
-            @Override public void close() {}
-        };
+        log.warn("Using mock S3 client - files will NOT be uploaded to Supabase (mock)");
+        // A minimal builder-based client pointed at localhost so calls fail gracefully
+        try {
+            return S3Client.builder()
+                    .region(Region.of("us-east-1"))
+                    .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("mock","mock")))
+                    .endpointOverride(URI.create("http://127.0.0.1:4566")) // localstack or unreachable endpoint OK
+                    .forcePathStyle(true)
+                    .build();
+        } catch (Exception e) {
+            log.warn("Failed to create mock S3 client builder: {}", e.getMessage());
+            // As a last resort, throw a runtime exception so startup fails loudly
+            throw new IllegalStateException("Cannot initialize mock S3 client", e);
+        }
     }
+
 
     private boolean isBlank(String s) {
         return s == null || s.trim().isEmpty();

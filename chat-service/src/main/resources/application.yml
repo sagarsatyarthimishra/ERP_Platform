@@ -69,3 +69,6 @@ jwt:
 internal:
   api:
     key: ${INTERNAL_API_KEY}
+
+frontend:
+  origin: http://localhost:3000
