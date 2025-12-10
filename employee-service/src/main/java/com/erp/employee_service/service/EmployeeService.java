@@ -33,4 +33,6 @@ public interface EmployeeService {
     List<EmployeeResponse> getEmployeesWithBirthday(LocalDate date);
 
     Employee createEmployees(EmployeeImportRequest req);
+
+    List<EmployeeResponse> getAllEmployee();
 }

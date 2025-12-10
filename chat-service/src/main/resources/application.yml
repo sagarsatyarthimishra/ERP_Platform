@@ -53,7 +53,7 @@ chat:
   attachments:
     presign-ttl-seconds: 300
     temp-dir: ./tmp-attachments
-    enabled: false
+    enabled: true
 
 logging:
   level:

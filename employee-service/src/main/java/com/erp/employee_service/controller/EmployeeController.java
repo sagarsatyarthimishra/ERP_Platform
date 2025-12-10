@@ -78,8 +78,8 @@ public class EmployeeController {
 
     @PreAuthorize("hasAnyRole('ADMIN','EMPLOYEE')")
     @GetMapping("/all")
-    public ResponseEntity<Page<EmployeeResponse>> lists(Pageable pageable) {
-        return ResponseEntity.ok(svc.getAll(pageable));
+    public ResponseEntity<List<EmployeeResponse>> lists() {
+        return ResponseEntity.ok(svc.getAllEmployee());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

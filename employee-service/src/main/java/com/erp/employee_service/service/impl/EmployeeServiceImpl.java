@@ -1226,4 +1226,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         return repo.save(employee);
     }
 
+    @Override
+    public List<EmployeeResponse> getAllEmployee() {
+        return repo.findAll().stream().map(this::map).collect(Collectors.toList());
+    }
+
 }
