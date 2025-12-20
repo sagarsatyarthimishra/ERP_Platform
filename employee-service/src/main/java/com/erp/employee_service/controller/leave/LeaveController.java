@@ -105,6 +105,12 @@ public ResponseEntity<?> applyLeave(
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/{leaveId}")
+    public ResponseEntity<LeaveResponseDto> getLeaveById(
+            @PathVariable Long leaveId) {
+        return ResponseEntity.ok(leaveService.getLeaveById(leaveId));
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{leaveId}/documents/{documentId}")
     public ResponseEntity<Void> deleteLeaveDocument(

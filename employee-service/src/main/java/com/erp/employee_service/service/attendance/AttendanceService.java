@@ -613,4 +613,13 @@ public class AttendanceService {
 
         return dtos;
     }
+
+    public AttendanceDTO getAttendanceBYId(Long attendanceId) {
+        Optional<Attendance> attendance = attendanceRepository.findById(attendanceId);
+        if (attendance.isEmpty()) {
+            throw new IllegalArgumentException("Attendance not found with id: " + attendanceId);
+        }
+
+        return new AttendanceDTO(attendance.get());
+    }
 }

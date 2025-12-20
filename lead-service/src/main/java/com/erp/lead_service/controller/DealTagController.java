@@ -1,6 +1,8 @@
 package com.erp.lead_service.controller;
 
 import com.erp.lead_service.dto.TagRequestDto;
+import com.erp.lead_service.dto.TagResponseDTO;
+import com.erp.lead_service.entity.DealTag;
 import com.erp.lead_service.service.DealTagService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +20,8 @@ public class DealTagController {
     private final DealTagService tagService;
 
     @GetMapping
-    public ResponseEntity<List<String>> getTags(@PathVariable Long dealId,
-                                                @RequestHeader(value = "Authorization", required = false) String auth) {
+    public ResponseEntity<List<TagResponseDTO>> getTags(@PathVariable Long dealId,
+                                                        @RequestHeader(value = "Authorization", required = false) String auth) {
         return ResponseEntity.ok(tagService.getTagsForDeal(dealId, auth));
     }
 

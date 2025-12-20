@@ -14,6 +14,9 @@ public interface TimeLogService {
     @Transactional(readOnly = true)
     List<EmployeeTimesheetSummaryDto> getAllEmployeesTimesheetSummary();
 
+    @Transactional(readOnly = true)
+    EmployeeTimesheetSummaryDto getMyTimesheetSummary(String employeeId);
+
     Long sumDurationMinutesByProject(Long projectId);
     List<TimeLogDto> listAll();
 

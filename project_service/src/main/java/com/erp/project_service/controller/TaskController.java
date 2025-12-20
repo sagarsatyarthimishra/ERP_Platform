@@ -75,6 +75,13 @@ public class TaskController {
     }
 
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/tasks/{taskId}")
+    public ResponseEntity<TaskDto> getTaskById(@PathVariable Long taskId) {
+        TaskDto dto = svc.getByTaskId(taskId);
+        return ResponseEntity.ok(dto);
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping("{projectId}/tasks")
     public ResponseEntity<List<TaskDto>> list(@PathVariable Long projectId) {
         String actor = SecurityUtils.getCurrentUserId();

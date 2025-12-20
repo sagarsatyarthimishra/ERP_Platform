@@ -1828,6 +1828,7 @@ public class TaskServiceImpl implements TaskService {
             try {
                 String projectShortCode = projectRepository.findShortCodeById(task.getProjectId());
                 dto.setProjectShortCode(projectShortCode);
+                dto.setProjectName(projectRepository.findById(task.getProjectId()).get().getName());
 
                 log.debug("Successfully enriched project shortcode '{}' for task {}", projectShortCode, task.getId());
             } catch (Exception e) {
@@ -2244,6 +2245,12 @@ public class TaskServiceImpl implements TaskService {
         }
 
         return new TaskCountsDto(pending, overdue);
+    }
+
+    @Override
+    public TaskDto getByTaskId(Long taskId) {
+        Task t = taskRepository.findById(taskId).orElseThrow(() -> new NotFoundException("Task not found"));
+        return enrichTaskDto(t);
     }
 
     @Async

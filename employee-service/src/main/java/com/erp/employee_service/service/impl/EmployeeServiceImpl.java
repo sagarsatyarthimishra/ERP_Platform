@@ -1231,4 +1231,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         return repo.findAll().stream().map(this::map).collect(Collectors.toList());
     }
 
+    @Override
+    public EmployeeResponse getEmployeeById(String employeeId) {
+        return repo.findByEmployeeId(employeeId).stream().map(this::map).findFirst().orElse(null);
+    }
+
 }

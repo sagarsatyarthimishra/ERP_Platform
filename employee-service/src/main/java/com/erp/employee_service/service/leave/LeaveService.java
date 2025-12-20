@@ -12,6 +12,7 @@ import com.erp.employee_service.repository.LeaveQuotaRepository;
 import com.erp.employee_service.repository.FileMetaRepository;
 import com.erp.employee_service.service.SupabaseStorageService;
 import com.erp.employee_service.service.notification.NotificationService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -838,4 +839,12 @@ public class LeaveService {
                     employee.getEmployeeId(), e.getMessage());
         }
     }
+
+    public LeaveResponseDto getLeaveById(Long leaveId) {
+        return leaveRepository.findById(leaveId)
+                .map(this::convertToDto)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Leave not found with id: " + leaveId));
+    }
+
 }

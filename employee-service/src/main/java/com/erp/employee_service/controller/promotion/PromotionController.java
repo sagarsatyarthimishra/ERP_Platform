@@ -2,6 +2,7 @@ package com.erp.employee_service.controller.promotion;
 
 import com.erp.employee_service.dto.promotion.PromotionRequestDto;
 import com.erp.employee_service.dto.promotion.PromotionResponseDto;
+import com.erp.employee_service.dto.promotion.PromotionUpdateDto;
 import com.erp.employee_service.service.promotion.PromotionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -53,5 +54,14 @@ public class PromotionController {
     public ResponseEntity<Void> deletePromotion(@PathVariable Long id) {
         promotionService.deletePromotion(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PromotionResponseDto> updatePromotion(
+            @PathVariable Long id,
+            @Valid @RequestBody PromotionUpdateDto updateDto) {
+        PromotionResponseDto response = promotionService.updatePromotion(id, updateDto);
+        return ResponseEntity.ok(response);
     }
 }

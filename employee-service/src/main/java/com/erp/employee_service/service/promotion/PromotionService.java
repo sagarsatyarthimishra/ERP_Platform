@@ -3,6 +3,7 @@ package com.erp.employee_service.service.promotion;
 import com.erp.employee_service.dto.notification.SendNotificationDto;
 import com.erp.employee_service.dto.promotion.PromotionRequestDto;
 import com.erp.employee_service.dto.promotion.PromotionResponseDto;
+import com.erp.employee_service.dto.promotion.PromotionUpdateDto;
 import com.erp.employee_service.entity.department.Department;
 import com.erp.employee_service.entity.designation.Designation;
 import com.erp.employee_service.entity.Employee;
@@ -13,6 +14,7 @@ import com.erp.employee_service.repository.DesignationRepository;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.repository.PromotionRepository;
 import com.erp.employee_service.service.notification.NotificationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -80,6 +82,45 @@ public class PromotionService {
 
         return mapToResponseDto(savedPromotion);
     }
+
+    public PromotionResponseDto updatePromotion(Long id, PromotionUpdateDto updateDto) {
+        // Find existing promotion
+        Promotion promotion = promotionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Promotion record not found with ID: " + id));
+
+        // Validate new department
+        Department newDepartment = departmentRepository.findById(updateDto.getNewDepartmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found with ID: " + updateDto.getNewDepartmentId()));
+
+        // Validate new designation
+        Designation newDesignation = designationRepository.findById(updateDto.getNewDesignationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Designation not found with ID: " + updateDto.getNewDesignationId()));
+
+        Employee employee = promotion.getEmployee();
+
+        // Track old values for notification comparison
+        Department oldDepartmentBeforeUpdate = promotion.getNewDepartment();
+        Designation oldDesignationBeforeUpdate = promotion.getNewDesignation();
+        Boolean oldIsPromotion = promotion.getIsPromotion();
+
+        // Update promotion record
+        promotion.setNewDepartment(newDepartment);
+        promotion.setNewDesignation(newDesignation);
+        promotion.setIsPromotion(updateDto.getIsPromotion());
+        promotion.setSendNotification(updateDto.getSendNotification());
+        promotion.setRemarks(updateDto.getRemarks());
+
+        Promotion updatedPromotion = promotionRepository.save(promotion);
+
+        // Update employee with new department and designation
+        employee.setDepartment(newDepartment);
+        employee.setDesignation(newDesignation);
+        employeeRepository.save(employee);
+
+
+        return mapToResponseDto(updatedPromotion);
+    }
+
 
     @Async
     public CompletableFuture<Void> sendPromotionNotification(Employee employee, Promotion promotion) {
@@ -154,4 +195,5 @@ public class PromotionService {
         dto.setRemarks(promotion.getRemarks());
         return dto;
     }
+
 }

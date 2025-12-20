@@ -21,6 +21,7 @@ public class TaskDto {
     private TaskCategory categoryId;
     private Long projectId;
     private String projectShortCode; // ✅ NEW FIELD - Project ka shortcode
+    private String projectName;
     private LocalDate startDate;
     private LocalDate dueDate;
     private Boolean noDueDate;

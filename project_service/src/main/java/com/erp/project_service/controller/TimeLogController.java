@@ -154,5 +154,16 @@ public class TimeLogController {
         return ResponseEntity.ok(timesheets);
     }
 
+    /**
+     * Employee → Own timesheet summary
+     * GET /timesheets/me/summary
+     */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @GetMapping("/me/summary")
+    public ResponseEntity<EmployeeTimesheetSummaryDto> myTimesheetSummary() {
+        String me = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.getMyTimesheetSummary(me));
+    }
+
 
 }

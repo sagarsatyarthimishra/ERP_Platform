@@ -64,4 +64,29 @@ public class LeaveQuotaService {
                 .remainingLeaves(q.getRemainingLeaves())
                 .build();
     }
+
+    @Transactional
+    public void refreshLeaveQuotaForNewYear() {
+
+        List<LeaveQuota> quotas = leaveQuotaRepository.findAll();
+
+        for (LeaveQuota q : quotas) {
+
+            int carryForward = q.getRemainingLeaves() - q.getOverUtilized();
+
+            if (carryForward < 0) {
+                carryForward = 0;
+            }
+
+            int newTotal = DEFAULT_TOTAL + carryForward;
+
+            q.setTotalLeaves(newTotal);
+            q.setRemainingLeaves(newTotal);
+            q.setTotalTaken(0);
+            q.setOverUtilized(0);
+        }
+
+        leaveQuotaRepository.saveAll(quotas);
+    }
+
 }

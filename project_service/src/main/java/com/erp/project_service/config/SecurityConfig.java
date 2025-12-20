@@ -8,15 +8,19 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 @Configuration
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
+    private final CorsConfigurationSource corsConfigurationSource;
 
-    public SecurityConfig(JwtUtil jwtUtil) {
+    public SecurityConfig(JwtUtil jwtUtil,
+                          CorsConfigurationSource corsConfigurationSource) {
         this.jwtUtil = jwtUtil;
+        this.corsConfigurationSource = corsConfigurationSource;
     }
 
     @Bean
@@ -24,16 +28,18 @@ public class SecurityConfig {
         JwtAuthenticationFilter jwtFilter = new JwtAuthenticationFilter(jwtUtil);
 
         http
+                // ✅ CORS ENABLE
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         // public endpoints
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/public/**").permitAll()
-                        // copy-link public fetch should be allowed (if tokenless tokens used)
                         .requestMatchers("/public/copy/**").permitAll()
-                        // allow static swagger if added
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        // other endpoints require authenticated user
+                        // (optional) WebSocket handshake endpoint – agar public rakhna ho
+                        .requestMatchers("/ws-discussion/**").permitAll()
+                        // baaki sab ke liye auth
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

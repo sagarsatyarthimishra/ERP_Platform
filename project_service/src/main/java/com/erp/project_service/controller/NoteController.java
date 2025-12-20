@@ -2,6 +2,7 @@ package com.erp.project_service.controller;
 
 import com.erp.project_service.dto.note.TaskNoteCreateRequest;
 import com.erp.project_service.dto.note.TaskNoteDto;
+import com.erp.project_service.dto.note.TaskNoteUpdateRequest;
 import com.erp.project_service.service.interfaces.NoteService;
 import com.erp.project_service.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -60,4 +61,25 @@ public class NoteController {
         svc.deleteProjectNote(noteId, actor); // works for both types
         return ResponseEntity.noContent().build();
     }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @PutMapping("/notes/task/{noteId}")
+    public ResponseEntity<TaskNoteDto> updateTaskNote(
+            @PathVariable Long noteId,
+            @RequestBody TaskNoteUpdateRequest req
+    ) {
+        String actor = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.updateTaskNote(noteId, req, actor));
+    }
+
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    @PutMapping("/notes/project/{noteId}")
+    public ResponseEntity<TaskNoteDto> updateProjectNote(
+            @PathVariable Long noteId,
+            @RequestBody TaskNoteUpdateRequest req
+    ) {
+        String actor = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.updateProjectNote(noteId, req, actor));
+    }
+
 }

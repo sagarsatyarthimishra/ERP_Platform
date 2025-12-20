@@ -97,6 +97,11 @@ public class AttendanceController {
         return ResponseEntity.ok().body(attendanceService.getAllSavedAttendance());
     }
 
+    @GetMapping("/{attendanceId}")
+    public ResponseEntity<AttendanceDTO> getAttendance(@PathVariable Long attendanceId) {
+        return ResponseEntity.ok().body(attendanceService.getAttendanceBYId(attendanceId));
+    }
+
     /**
      * ADMIN: get saved attendance rows between dates for list of employees
      */

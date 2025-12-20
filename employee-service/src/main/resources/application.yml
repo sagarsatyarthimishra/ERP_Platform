@@ -30,6 +30,8 @@ spring:
     encoding: UTF-8
     cache: false
 
+  jackson:
+    time-zone: Europe/Vilnius
 eureka:
   client:
     service-url:
@@ -55,3 +57,4 @@ internal:
 push:
   expo:
     api: https://exp.host/--/api/v2/push/send
+

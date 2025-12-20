@@ -181,14 +181,14 @@ public class AdminProjectController {
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/{id}/status")
+    @PutMapping("/{id}/status")
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestParam String status) {
         String actor = SecurityUtils.getCurrentUserId();
         projectService.updateStatus(id, status, actor);
         return ResponseEntity.ok().build();
     }
 
-    @PatchMapping("/{id}/progress")
+    @PutMapping("/{id}/progress")
     public ResponseEntity<?> updateProgress(@PathVariable Long id, @RequestParam Integer percent) {
         String actor = SecurityUtils.getCurrentUserId();
         projectService.updateProgress(id, percent, actor);

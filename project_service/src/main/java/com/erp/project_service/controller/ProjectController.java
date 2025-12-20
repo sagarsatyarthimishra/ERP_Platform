@@ -37,12 +37,20 @@ public class ProjectController {
 //    }
 
 
+//    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+//    @GetMapping
+//    public ResponseEntity<List<ProjectDto>> listAssigneds(@RequestParam(defaultValue = "0") int page,
+//                                                         @RequestParam(defaultValue = "50") int size) {
+//        String userId = SecurityUtils.getCurrentUserId();
+//        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, page, size);
+//        return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
+//    }
+
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
     @GetMapping
-    public ResponseEntity<List<ProjectDto>> listAssigned(@RequestParam(defaultValue = "0") int page,
-                                                         @RequestParam(defaultValue = "50") int size) {
+    public ResponseEntity<List<ProjectDto>> listAssigned() {
         String userId = SecurityUtils.getCurrentUserId();
-        List<ProjectDto> list = projectService.listProjectsForEmployee(userId, page, size);
+        List<ProjectDto> list = projectService.listProjectsForEmployees(userId);
         return ResponseEntity.ok(enricher.enrichMany(list, userId)); // 🔽
     }
 

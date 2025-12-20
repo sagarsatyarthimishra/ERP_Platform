@@ -2,6 +2,7 @@ package com.erp.project_service.service.impl;
 
 import com.erp.project_service.dto.note.TaskNoteCreateRequest;
 import com.erp.project_service.dto.note.TaskNoteDto;
+import com.erp.project_service.dto.note.TaskNoteUpdateRequest;
 import com.erp.project_service.entity.ProjectNote;
 import com.erp.project_service.entity.TaskNote;
 import com.erp.project_service.exception.NotFoundException;
@@ -152,4 +153,64 @@ public class NoteServiceImpl implements NoteService {
 
         activityService.record(n.getProjectId(), actor, "PROJECT_NOTE_DELETED", String.valueOf(noteId));
     }
+
+    @Override
+    @Transactional
+    public TaskNoteDto updateTaskNote(Long noteId, TaskNoteUpdateRequest req, String actor) {
+
+        TaskNote note = taskNoteRepo.findById(noteId)
+                .orElseThrow(() -> new NotFoundException("Task note not found"));
+
+        boolean isAdmin = com.erp.project_service.security.SecurityUtils.isAdmin();
+
+        if (!isAdmin && !actor.equals(note.getOwnerEmployeeId())) {
+            throw new RuntimeException("You are not allowed to edit this note");
+        }
+
+        if (req.getTitle() != null) note.setTitle(req.getTitle());
+        if (req.getContent() != null) note.setContent(req.getContent());
+        if (req.getIsPublic() != null) note.setPublic(req.getIsPublic());
+
+        TaskNote saved = taskNoteRepo.save(note);
+
+        activityService.record(
+                null,
+                actor,
+                "TASK_NOTE_UPDATED",
+                String.valueOf(noteId)
+        );
+
+        return NoteMapper.toDto(saved);
+    }
+
+
+    @Override
+    @Transactional
+    public TaskNoteDto updateProjectNote(Long noteId, TaskNoteUpdateRequest req, String actor) {
+
+        ProjectNote note = projectNoteRepo.findById(noteId)
+                .orElseThrow(() -> new NotFoundException("Project note not found"));
+
+        boolean isAdmin = com.erp.project_service.security.SecurityUtils.isAdmin();
+
+        if (!isAdmin && !actor.equals(note.getOwnerEmployeeId())) {
+            throw new RuntimeException("You are not allowed to edit this note");
+        }
+
+        if (req.getTitle() != null) note.setTitle(req.getTitle());
+        if (req.getContent() != null) note.setContent(req.getContent());
+        if (req.getIsPublic() != null) note.setPublic(req.getIsPublic());
+
+        ProjectNote saved = projectNoteRepo.save(note);
+
+        activityService.record(
+                note.getProjectId(),
+                actor,
+                "PROJECT_NOTE_UPDATED",
+                String.valueOf(noteId)
+        );
+
+        return NoteMapper.toDto(saved);
+    }
+
 }

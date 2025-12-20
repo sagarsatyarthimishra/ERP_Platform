@@ -38,5 +38,5 @@ public interface ProjectService {
     ProjectCountsDto getProjectCountsForEmployee(String employeeId); // NEW
 
 
-
+    List<ProjectDto> listProjectsForEmployees(String userId);
 }

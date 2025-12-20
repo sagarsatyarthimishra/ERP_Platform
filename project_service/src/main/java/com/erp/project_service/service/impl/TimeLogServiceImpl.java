@@ -1140,6 +1140,69 @@ public class TimeLogServiceImpl implements TimeLogService {
     }
 
 
+    @Transactional(readOnly = true)
+    @Override
+    public EmployeeTimesheetSummaryDto getMyTimesheetSummary(String employeeId) {
+
+        if (employeeId == null || employeeId.isBlank()) {
+            throw new IllegalArgumentException("Employee ID is required");
+        }
+
+        // 🔒 extra safety (employee apna hi dekh sake)
+        String currentUser = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getName();
+
+        if (!hasAdminRole() && !currentUser.equals(employeeId)) {
+            throw new AccessDeniedException("You can only view your own timesheet");
+        }
+
+        List<TimeLog> employeeTimeLogs = repo.findByEmployeeId(employeeId);
+
+        if (employeeTimeLogs.isEmpty()) {
+            return EmployeeTimesheetSummaryDto.builder()
+                    .employeeId(employeeId)
+                    .totalMinutes(0L)
+                    .totalHours(BigDecimal.ZERO.setScale(2))
+                    .timeLogs(Collections.emptyList())
+                    .build();
+        }
+
+        // Convert to DTO
+        List<TimeLogDto> timeLogDtos =
+                toDtoListWithEmployeeAndProjectDetails(employeeTimeLogs);
+
+        // Total minutes
+        Long totalMinutes = employeeTimeLogs.stream()
+                .map(TimeLog::getDurationMinutes)
+                .filter(Objects::nonNull)
+                .mapToLong(Long::longValue)
+                .sum();
+
+        BigDecimal totalHours = BigDecimal.valueOf(totalMinutes)
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_EVEN);
+
+        // Employee meta
+        EmployeeMetaDto meta = null;
+        try {
+            meta = employeeClient.getMeta(employeeId);
+        } catch (Exception ignored) {}
+
+        return EmployeeTimesheetSummaryDto.builder()
+                .employeeId(employeeId)
+                .employeeName(meta != null ? meta.getName() : employeeId)
+                .designation(meta != null ? meta.getDesignation() : null)
+                .employeeEmail(meta != null
+                        ? meta.getEmployeeId() + "@company.com"
+                        : "N/A")
+                .totalMinutes(totalMinutes)
+                .totalHours(totalHours)
+                .timeLogs(timeLogDtos)
+                .build();
+    }
+
+
+
 
     // NEW METHOD: Validate user has access to project
     private void validateUserProjectAccess(String userId, Long projectId) {

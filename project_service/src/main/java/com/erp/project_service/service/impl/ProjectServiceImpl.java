@@ -1079,4 +1079,13 @@ public class ProjectServiceImpl implements ProjectService {
         return new ProjectCountsDto(pending, overdue);
     }
 
+    @Override
+    public List<ProjectDto> listProjectsForEmployees(String userId) {
+        return projectRepository.findAll().stream()
+                .filter(p -> p.getAssignedEmployeeIds().contains(userId))
+                .map(ProjectMapper::toDto)
+                .map(this::enrich)
+                .collect(Collectors.toList());
+    }
+
 }

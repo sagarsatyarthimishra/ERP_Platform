@@ -223,4 +223,5 @@ public class EmployeeController {
         List<EmployeeResponse> list = svc.getEmployeesWithBirthday(date);
         return ResponseEntity.ok(list);
     }
+
 }

@@ -56,5 +56,6 @@ public class DiscussionCategoryServiceImpl implements DiscussionCategoryService 
             throw new ResourceNotFoundException("DiscussionCategory not found with id: " + id);
         }
         discussionCategoryRepository.deleteById(id);
+
     }
 }

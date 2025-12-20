@@ -23,4 +23,6 @@ public interface TaskService {
 
     TaskCountsDto getAllTasksCounts(); // admin global counts
     TaskCountsDto getTasksCountsForEmployee(String employeeId); // employee scoped
+
+    TaskDto getByTaskId(Long taskId);
 }

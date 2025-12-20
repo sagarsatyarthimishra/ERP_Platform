@@ -35,4 +35,6 @@ public interface EmployeeService {
     Employee createEmployees(EmployeeImportRequest req);
 
     List<EmployeeResponse> getAllEmployee();
+
+    EmployeeResponse getEmployeeById(String employeeId);
 }
