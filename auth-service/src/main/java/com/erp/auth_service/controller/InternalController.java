@@ -96,4 +96,29 @@ public class InternalController {
     public ResponseEntity<?> health() {
         return ResponseEntity.ok(Map.of("status","UP"));
     }
+
+
+    @PutMapping("/email")
+    public ResponseEntity<?> updateEmail(@RequestBody Map<String, String> body) {
+        String employeeId = body.get("employeeId");
+        String email = body.get("email");
+
+        if (employeeId == null || email == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("status", "error", "message", "employeeId & email required"));
+        }
+
+        return userRepo.findByEmployeeId(employeeId.trim())
+                .map(user -> {
+                    user.setEmail(email.trim().toLowerCase());
+                    userRepo.save(user);
+                    return ResponseEntity.ok(
+                            Map.of("status", "success", "message", "Email updated"));
+                })
+                .orElse(
+                        ResponseEntity.status(404)
+                                .body(Map.of("status", "error", "message", "User not found"))
+                );
+    }
+
 }

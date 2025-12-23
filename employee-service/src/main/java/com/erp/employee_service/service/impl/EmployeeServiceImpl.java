@@ -13,6 +13,8 @@ import com.erp.employee_service.service.MailService;
 import com.erp.employee_service.service.SupabaseStorageService;
 import com.erp.employee_service.service.leave.LeaveQuotaService;
 import com.erp.employee_service.util.EmployeeIdGenerator;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +34,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
 
 @Service
 public class EmployeeServiceImpl implements EmployeeService {
@@ -402,7 +405,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         boolean prevLoginAllowed = Boolean.TRUE.equals(e.getLoginAllowed());
         StringBuilder changes = new StringBuilder();
-
+        String oldEmail = e.getEmail();
         // ---------- ALL FIELD UPDATES ----------
         if (request.getName() != null && !request.getName().equals(e.getName())) {
             changes.append("name: ").append(e.getName()).append(" -> ").append(request.getName()).append("\n");
@@ -616,6 +619,14 @@ public class EmployeeServiceImpl implements EmployeeService {
             }
         }
 
+        // email changed and still loginAllowed -> update auth email
+        if (request.getEmail() != null
+                && !request.getEmail().equals(oldEmail)
+                && nowLoginAllowed) {
+
+            callAuthUpdateEmail(saved.getEmployeeId(), saved.getEmail());
+        }
+
         // Send profile update email if employee wants notifications and there are changes
         if (Boolean.TRUE.equals(saved.getReceiveEmailNotification()) && changes.length() > 0) {
             try {
@@ -628,12 +639,32 @@ public class EmployeeServiceImpl implements EmployeeService {
         return map(saved);
     }
 
+    private void callAuthUpdateEmail(String employeeId, String email) {
+        try {
+            webClient.put()
+                    .uri("/internal/auth/email")
+                    .header("X-Internal-Api-Key", internalApiKey)
+                    .bodyValue(java.util.Map.of(
+                            "employeeId", employeeId,
+                            "email", email
+                    ))
+                    .retrieve()
+                    .bodyToMono(Void.class)
+                    .block();
+
+            log.info("Auth email update succeeded for {}", employeeId);
+        } catch (Exception ex) {
+            log.error("Auth email update failed for {}: {}", employeeId, ex.getMessage());
+        }
+    }
+
+
     //Profile Settings
     @Override
     public EmployeeResponse updateProfileByEmployeeIdSettings(String employeeId, Profile req, MultipartFile file) {
         Employee e = repo.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new RuntimeException("Employee not found"));
-
+        String oldEmail = e.getEmail();
         boolean prevLoginAllowed = Boolean.TRUE.equals(e.getLoginAllowed());
         StringBuilder changes = new StringBuilder();
 
@@ -646,6 +677,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             changes.append("email: ").append(e.getEmail()).append(" -> ").append(req.getEmail()).append("\n");
             e.setEmail(req.getEmail());
         }
+
         if (req.getGender() != null && !req.getGender().equals(e.getGender())) {
             e.setGender(req.getGender());
             changes.append("gender changed\n");
@@ -726,6 +758,15 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         // Save final employee
         Employee saved = repo.save(e);
+
+        // 🔥 ADD THIS BLOCK HERE
+        if (req.getEmail() != null
+                && !req.getEmail().equals(oldEmail)
+                && Boolean.TRUE.equals(saved.getLoginAllowed())) {
+
+            callAuthUpdateEmail(saved.getEmployeeId(), saved.getEmail());
+        }
+
         return map(saved);
     }
 
@@ -734,7 +775,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeResponse updateByEmployeeId(String employeeId, UpdateEmployeeRequest request) {
         Employee e = repo.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new RuntimeException("Employee not found"));
-
+        String oldEmail = e.getEmail();
         boolean prevLoginAllowed = Boolean.TRUE.equals(e.getLoginAllowed());
         StringBuilder changes = new StringBuilder();
 
@@ -910,6 +951,14 @@ public class EmployeeServiceImpl implements EmployeeService {
             } catch (Exception ex) {
                 log.error("Auth password update failed for {}: {}", saved.getEmployeeId(), ex.getMessage(), ex);
             }
+        }
+
+        // email changed and still loginAllowed -> update auth email
+        if (request.getEmail() != null
+                && !request.getEmail().equals(oldEmail)
+                && nowLoginAllowed) {
+
+            callAuthUpdateEmail(saved.getEmployeeId(), saved.getEmail());
         }
 
         if (Boolean.TRUE.equals(saved.getReceiveEmailNotification()) && changes.length() > 0) {
