@@ -93,7 +93,7 @@ public class AttendanceController {
      */
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/GetAllAttendance")
-    public ResponseEntity<List<AttendanceDTO>> getAllAttendance() {
+    public ResponseEntity<List<AttendanceMarkResult>> getAllAttendance() {
         return ResponseEntity.ok().body(attendanceService.getAllSavedAttendance());
     }
 

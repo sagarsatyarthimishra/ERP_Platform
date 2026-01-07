@@ -35,7 +35,6 @@ public class AttendanceDTO {
     // marked by info
     private String markedById;
     private String markedByName;
-
     // flags
     private Boolean holiday = Boolean.FALSE;
     private Boolean leave = Boolean.FALSE;

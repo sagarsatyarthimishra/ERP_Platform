@@ -8,10 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/labels")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class LabelAdminController {
 
     private final LabelService svc;
@@ -37,5 +38,12 @@ public class LabelAdminController {
         String actor = SecurityUtils.getCurrentUserId();
         svc.delete(id, actor);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("All")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_EMPLOYEE')")
+    public ResponseEntity<List<LabelDto>> listAll() {
+        String actor = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(svc.listAll());
     }
 }

@@ -47,9 +47,9 @@ public class DepartmentServiceImpl implements DepartmentService {
             Department parent = repo.findById(dto.getParentDepartmentId())
                     .orElseThrow(() -> new RuntimeException("Parent department not found"));
             dep.setParentDepartment(parent);
-        } else if (dto.getParentDepartmentId() == null) {
-            // leaving null means keep as-is; if you want to remove parent, caller should send explicit 0 or special value
-            // you can add logic to remove parent if dto contains a flag
+        } else {
+            dto.setParentDepartmentId(null);
+            dep.setParentDepartment(null);
         }
 
         Department saved = repo.save(dep);

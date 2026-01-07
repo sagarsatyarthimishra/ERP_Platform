@@ -47,6 +47,9 @@ public class DesignationServiceImpl implements DesignationService {
                     .orElseThrow(() -> new RuntimeException("Parent designation not found"));
             d.setParentDesignation(parent);
         }
+        else{
+            d.setParentDesignation(null);
+        }
 
         return map(repo.save(d));
     }

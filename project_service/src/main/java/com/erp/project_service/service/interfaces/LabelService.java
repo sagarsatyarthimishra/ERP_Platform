@@ -9,4 +9,6 @@ public interface LabelService {
     LabelDto update(Long id, LabelDto dto, String updatedBy);
     void delete(Long id, String deletedBy);
     List<LabelDto> listByProject(Long projectId);
+
+    List<LabelDto> listAll();
 }

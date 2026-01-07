@@ -64,7 +64,6 @@ public class AttendanceActivityService {
                 throw new IllegalArgumentException("Attendance for date " + date + " has been marked by admin. Please contact admin or ask them to delete it before you can clock in/out.");
             }
         });
-
         // Fetch existing activities for this employee+date for checks
         List<AttendanceActivity> todaysActivities = activityRepository.findByEmployeeAndDateOrderByCreatedAtAsc(emp, date);
 

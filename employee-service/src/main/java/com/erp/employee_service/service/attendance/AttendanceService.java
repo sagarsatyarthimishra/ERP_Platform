@@ -438,6 +438,7 @@ public class AttendanceService {
         sendAttendanceDeletionNotification(employee, date);
     }
 
+
     /**
      * Get attendance calendar for employee - returns all dates in range with attendance status
      */
@@ -573,11 +574,31 @@ public class AttendanceService {
         }
     }
 
-    public List<AttendanceDTO> getAllSavedAttendance() {
-        return attendanceRepository.findAllWithEmployees().stream()
-                .map(attendance -> new AttendanceDTO(attendance))
+    //New............
+
+
+//    public List<AttendanceDTO> getAllSavedAttendance() {
+//        return attendanceRepository.findAllWithEmployees().stream()
+//                .map(attendance -> new AttendanceDTO(attendance))
+//                .collect(Collectors.toList());
+//    }
+
+    @Transactional(readOnly = true)
+    public List<AttendanceMarkResult> getAllSavedAttendance() {
+
+        // 1. Fetch all saved attendance rows
+        List<Attendance> attendances = attendanceRepository.findAllWithEmployees();
+
+        // 2. Preload holidays & leaves (same as calendar)
+        List<Holiday> holidays = holidayRepository.findAll();
+        List<Leave> leaves = leaveRepository.findAll();
+
+        // 3. Convert using SAME logic as calendar
+        return attendances.stream()
+                .map(att -> convertToAttendanceMarkResult(att, holidays, leaves))
                 .collect(Collectors.toList());
     }
+
 
     @Transactional(readOnly = true)
     public List<com.erp.employee_service.dto.attendance.AttendanceDTO> getWorkFromHomeOnDate(LocalDate date) {

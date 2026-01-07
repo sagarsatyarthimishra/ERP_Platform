@@ -68,6 +68,14 @@ public class LabelServiceImpl implements LabelService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public List<LabelDto> listAll() {
+        return repo.findAll().stream()
+                .map(LabelMapper::toDto)
+                .map(this::enrich)   // ✅ ADD THIS
+                .collect(Collectors.toList());
+    }
+
     // ✅ Add enrichment method to populate projectName
     private LabelDto enrich(LabelDto dto) {
         if (dto == null || dto.getProjectId() == null) return dto;

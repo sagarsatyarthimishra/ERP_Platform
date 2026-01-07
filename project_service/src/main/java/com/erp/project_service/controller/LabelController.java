@@ -21,4 +21,6 @@ public class LabelController {
     public ResponseEntity<List<LabelDto>> list(@PathVariable Long projectId) {
         return ResponseEntity.ok(svc.listByProject(projectId));
     }
+
+
 }
