@@ -35,7 +35,14 @@
         <strong>Personal message from <span th:text="${inviterName}">HR</span>:</strong>
         <div th:utext="${customMessage}">This is the custom message area</div>
     </div>
-
+    <p>
+        <strong>Your Employee ID:</strong>
+        <span th:text="${employeeId}">EMP-XXXX</span>
+    </p>
+    <p>
+        <strong>Your Password:</strong>
+        <span>password123</span>
+    </p>
     <div class="footer">
         <p>If you didn't expect this email, ignore it or contact <span th:text="${supportEmail}">support</span>.</p>
         <p>— Qurilo Solution</p>

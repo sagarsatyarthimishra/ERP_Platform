@@ -179,6 +179,10 @@
             <groupId>org.eclipse.angus</groupId>
             <artifactId>jakarta.mail</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-beans</artifactId>
+        </dependency>
         <!--        <dependency>-->
 <!--            <groupId>com.erp</groupId>-->
 <!--            <artifactId>auth-service</artifactId>-->

@@ -25,4 +25,13 @@ public class WebClientConfig {
         return b.build();
     }
 
+    //New
+    @Bean
+    public WebClient authWebClient(
+            WebClient.Builder b,
+            @Value("${external.auth.internal-base}") String authBaseUrl
+    ) {
+        return b.baseUrl(authBaseUrl).build();
+    }
+
 }

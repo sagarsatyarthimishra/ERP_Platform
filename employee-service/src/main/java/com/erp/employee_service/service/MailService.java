@@ -4,6 +4,7 @@ import com.erp.employee_service.controller.email.EmailRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
@@ -18,6 +19,9 @@ public class MailService {
 
     @Value("${mail.from: sagarsatyarthimishra@gmail.com}")
     private String from;
+
+    @Value("${frontend.base-url:http://localhost:3000}")
+    private String frontendBaseUrl;
 
     public MailService(JavaMailSender mailSender, SpringTemplateEngine templateEngine) {
         this.mailSender = mailSender;
@@ -61,11 +65,12 @@ public class MailService {
         }
     }
 
-    public void sendInviteEmail(EmailRequest req) {
+    public void sendInviteEmail(EmailRequest req, String employeeId) {
         try {
             Context ctx = new Context();
             // Backend-controlled text (change in template file) + dynamic vars
             ctx.setVariable("customMessage", req.message());      // <-- frontend message goes here
+            ctx.setVariable("employeeId", employeeId);   // ⭐ NEW
             ctx.setVariable("loginLink", "https://your-app.example.com/login"); // change as needed
             ctx.setVariable("supportEmail", "support@yourdomain.com"); // change as needed
 
@@ -81,6 +86,42 @@ public class MailService {
             mailSender.send(mime);
         } catch (Exception e) {
             throw new RuntimeException("Failed to send invite email: " + e.getMessage(), e);
+        }
+    }
+
+    // ---------------- NEW METHOD (INVITE FLOW) ----------------
+
+    /**
+     * Invite email for onboarding (TEMP LOGIN FLOW)
+     */
+    public void sendEmployeeInviteEmail(
+            EmailRequest req,
+            String inviteToken
+    ) {
+        try {
+            Context ctx = new Context();
+
+            String inviteLink = frontendBaseUrl + "/invite?token=" + inviteToken;
+
+            ctx.setVariable("loginLink", inviteLink);
+            ctx.setVariable("customMessage", req.message());
+            ctx.setVariable("inviterName", "HR Team");
+            ctx.setVariable("supportEmail", "support@yourdomain.com");
+
+            String html = templateEngine.process("invite-email", ctx);
+
+            MimeMessage mime = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mime, true, "UTF-8");
+
+            helper.setFrom(from);
+            helper.setTo(req.to());
+            helper.setSubject("You're Invited to Join Our Company");
+            helper.setText(html, true);
+
+            mailSender.send(mime);
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send employee invite email", e);
         }
     }
 }

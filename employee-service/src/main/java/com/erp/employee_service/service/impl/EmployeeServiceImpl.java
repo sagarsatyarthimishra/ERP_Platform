@@ -193,7 +193,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         // Manual employee ID generation - check if ID already provided
         String empId = request.getEmployeeId();
         if (empId == null || empId.trim().isEmpty()) {
-            empId = idGen.nextId();
+            empId = idGen.generateFinalId();
         } else {
             Optional<Employee> existingEmployee = repo.findByEmployeeId(empId);
             if (existingEmployee.isPresent()) {
@@ -288,7 +288,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         // ID generation and entity building (same as createEmployee)
         String empId = request.getEmployeeId();
         if (empId == null || empId.trim().isEmpty()) {
-            empId = idGen.nextId();
+            empId = idGen.generateFinalId();
         } else {
             Optional<Employee> existingEmployee = repo.findByEmployeeId(empId);
             if (existingEmployee.isPresent()) {
@@ -1225,7 +1225,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         // employeeId: use provided or generate
         String empId = req.getEmployeeId();
         if (empId == null || empId.isBlank()) {
-            empId = idGen.nextId();
+            empId = idGen.generateFinalId();
         } else {
             // avoid collisions
             if (repo.findByEmployeeId(empId).isPresent()) {

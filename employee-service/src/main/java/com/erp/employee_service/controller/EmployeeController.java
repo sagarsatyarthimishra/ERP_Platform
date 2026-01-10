@@ -6,12 +6,16 @@ import com.erp.employee_service.dto.EmployeeResponse;
 import com.erp.employee_service.dto.UpdateEmployeeRequest;
 import com.erp.employee_service.dto.meta.EmployeeMetaDto;
 import com.erp.employee_service.dto.settings.Profile;
+import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.repository.EmployeeRepository;
 import com.erp.employee_service.service.EmployeeService;
 import com.erp.employee_service.service.MailService;
+import com.erp.employee_service.util.EmployeeIdGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -19,11 +23,14 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
@@ -32,18 +39,33 @@ import java.util.stream.Collectors;
 public class EmployeeController {
 
     private final EmployeeService svc;
+    private final EmployeeIdGenerator idGen;
+    private final EmployeeRepository employeeRepo;
     private final ObjectMapper objectMapper;
+    private final BCryptPasswordEncoder encoder;
     private final MailService mailService;
     private final EmployeeRepository employeeRepository;
+    private final WebClient webClient;
+
+    @Value("${internal.api.key}")
+    private String internalApiKey;
 
     public EmployeeController(EmployeeService svc,
                               ObjectMapper objectMapper,
                               MailService mailService,
+                              EmployeeIdGenerator idGen,
+                              EmployeeRepository employeeRepo,
+                              BCryptPasswordEncoder encoder,
+                              @Qualifier("authWebClient") WebClient webClient,
                               EmployeeRepository employeeRepository) {
         this.svc = svc;
         this.objectMapper = objectMapper;
         this.mailService = mailService;
         this.employeeRepository = employeeRepository;
+        this.idGen = idGen;
+        this.employeeRepo = employeeRepository;
+        this.encoder = encoder;
+        this.webClient = webClient;
     }
 
     // Admin creates employee with optional profile picture in same request
@@ -158,8 +180,60 @@ public class EmployeeController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/invite")
     public ResponseEntity<?> invite(@Valid @RequestBody EmailRequest request) {
-        mailService.sendInviteEmail(request);
+        // 1️⃣ generate employeeId
+        String employeeId = idGen.generateTempId();
+        String password = "password123";
+
+        // 2️⃣ create minimal employee
+        Employee emp = new Employee();
+        emp.setEmployeeId(employeeId);
+        emp.setEmail(request.to());
+        emp.setName("TEMP USER");
+        emp.setAbout("INVITED_USER");
+        // if password provided - encode; else leave temporarily null (we may generate)
+        emp.setPassword(password);
+        emp.setAddress("NA");
+        emp.setLanguage("NA");
+        emp.setBloodGroup("NA");
+        emp.setCountry("NA");
+        emp.setGender("NA");
+        emp.setBirthday(LocalDate.now());
+        emp.setLanguage("NA");
+        emp.setLoginAllowed(true);
+        emp.setActive(true);
+        emp.setJoiningDate(LocalDate.now());
+        employeeRepo.save(emp);
+        mailService.sendInviteEmail(request, employeeId);
+        callAuthRegister(
+                emp.getEmployeeId(),
+                emp.getPassword(),
+                emp.getRole(),
+                emp.getEmail()
+        );
         return ResponseEntity.ok().body("Invite email sent");
+    }
+    private void callAuthRegister(String employeeId, String password, String role, String email) {
+        try {
+            webClient.post()
+                    .uri("/internal/auth/register")
+                    .header("X-Internal-Api-Key", internalApiKey)
+                    .bodyValue(java.util.Map.of(
+                            "employeeId", employeeId,
+                            "password", password,
+                            "role", role,
+                            "email", email))
+                    .retrieve()
+                    .onStatus(s -> !s.is2xxSuccessful(), resp -> resp.bodyToMono(String.class).map(body -> {
+                        log.error("Auth register returned {} -> {}", resp.statusCode(), body);
+                        return new RuntimeException("Auth register failed: " + resp.statusCode());
+                    }))
+                    .bodyToMono(Void.class)
+                    .block();
+            log.info("Auth register succeeded for {}", employeeId);
+        } catch (Exception ex) {
+            log.error("Auth register failed for {}: {}", employeeId, ex.getMessage());
+            throw new RuntimeException("Auth registration failed", ex);
+        }
     }
 
     @GetMapping("/exists/{employeeId}")
