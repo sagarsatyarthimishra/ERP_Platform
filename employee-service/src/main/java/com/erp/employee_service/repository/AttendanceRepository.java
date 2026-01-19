@@ -2,8 +2,10 @@ package com.erp.employee_service.repository;
 
 import com.erp.employee_service.entity.attendance.Attendance;
 import com.erp.employee_service.entity.Employee;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -64,4 +66,9 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     List<Attendance> findByDateBetweenAndWorkingFromLike(@Param("from") LocalDate from,
                                                          @Param("to") LocalDate to,
                                                          @Param("keyword") String keyword);
+
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM Attendance a WHERE a.employee.employeeId = :employeeId")
+    void deleteByEmployeeId(@Param("employeeId") String employeeId);
 }

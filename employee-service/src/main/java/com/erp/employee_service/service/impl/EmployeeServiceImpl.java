@@ -58,6 +58,12 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final LeaveRepository leaveRepo;
     private final NotificationRepository notificationRepo;
 
+    private final AppreciationRepository appreciationRepo;
+    private final AttendanceRepository attendanceRepo;
+    private final AttendanceActivityRepository attendanceActivityRepo;
+
+
+
     @Value("${internal.api.key}")
     private String internalApiKey;
 
@@ -76,7 +82,10 @@ public class EmployeeServiceImpl implements EmployeeService {
                                EmergencyRepository emergencyContactRepo,
                                LeaveQuotaRepository leaveQuotaRepo,
                                LeaveRepository leaveRepo,
-                               NotificationRepository notificationRepo
+                               NotificationRepository notificationRepo,
+                               AppreciationRepository appreciationRepo,
+                               AttendanceRepository attendanceRepo,
+                               AttendanceActivityRepository attendanceActivityRepo
     ) {
         this.repo = repo;
         this.deptRepo = deptRepo;
@@ -86,11 +95,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         this.fileRepo = fileRepo;
         this.mailService = mailService;
         this.storageService = storageService;
+        this.attendanceActivityRepo = attendanceActivityRepo;
+        this.attendanceRepo = attendanceRepo;
         this.docRepo = docRepo;
         this.leaveQuotaService= leaveQuotaService;
         this.emergencyContactRepo = emergencyContactRepo;
         this.leaveQuotaRepo = leaveQuotaRepo;
         this.leaveRepo = leaveRepo;
+        this.appreciationRepo = appreciationRepo;
         this.notificationRepo = notificationRepo;
         log.info("Configured external.auth.base = '{}'", authBaseUrl);
 
@@ -416,7 +428,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             e.setEmail(request.getEmail());
         }
         if (request.getPassword() != null) {
-            e.setPassword(encoder.encode(request.getPassword()));
+            e.setPassword(request.getPassword());// change
             changes.append("password changed\n");
         }
         if (request.getGender() != null && !request.getGender().equals(e.getGender())) {
@@ -612,11 +624,14 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         // password changed and still loginAllowed -> update auth password
         if (request.getPassword() != null && nowLoginAllowed) {
-            try {
-                callAuthUpdatePassword(saved.getEmployeeId(), request.getPassword());
-            } catch (Exception ex) {
-                log.error("Auth password update failed for {}: {}", saved.getEmployeeId(), ex.getMessage(), ex);
-            }
+
+            String plainPassword = request.getPassword();
+
+            // employee DB -> encoded (already done)
+            callAuthUpdatePassword(
+                    saved.getEmployeeId(),
+                    plainPassword
+            );
         }
 
         // email changed and still loginAllowed -> update auth email
@@ -789,7 +804,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             e.setEmail(request.getEmail());
         }
         if (request.getPassword() != null) {
-            e.setPassword(encoder.encode(request.getPassword()));
+            e.setPassword(request.getPassword()); //change
             changes.append("password changed\n");
         }
         if (request.getGender() != null && !request.getGender().equals(e.getGender())) {
@@ -946,11 +961,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         if (request.getPassword() != null && nowLoginAllowed) {
-            try {
-                callAuthUpdatePassword(saved.getEmployeeId(), request.getPassword());
-            } catch (Exception ex) {
-                log.error("Auth password update failed for {}: {}", saved.getEmployeeId(), ex.getMessage(), ex);
-            }
+
+            String plainPassword = request.getPassword();
+
+            // employee DB -> encoded (already done)
+            callAuthUpdatePassword(
+                    saved.getEmployeeId(),
+                    plainPassword
+            );
         }
 
         // email changed and still loginAllowed -> update auth email
@@ -1095,7 +1113,9 @@ public class EmployeeServiceImpl implements EmployeeService {
             // You need to inject LeaveRepository in EmployeeServiceImpl
             // Add: private final LeaveRepository leaveRepo;
 
-            leaveRepo.deleteByEmployeeEmployeeId(employeeId);
+            // 2️⃣ LEAVES (employee + approvedBy)
+            leaveRepo.deleteAllForEmployee(employeeId);
+            repo.flush(); // 🔥 ABSOLUTELY REQUIRED
             log.info("Deleted leave records for employee {}", employeeId);
         } catch (Exception ex) {
             log.warn("Failed to delete leave records for {}: {}", employeeId, ex.getMessage());
@@ -1112,6 +1132,21 @@ public class EmployeeServiceImpl implements EmployeeService {
             // If this fails, you can't delete the employee
             throw new RuntimeException("Cannot delete employee because they have associated notification records. Please delete notifications first.");
         }
+        // 0) Delete appreciations FIRST
+        try {
+            appreciationRepo.deleteByGivenTo_EmployeeId(employeeId);
+            log.info("Deleted appreciations for employee {}", employeeId);
+        } catch (Exception ex) {
+            log.warn("Failed to delete appreciations for {}: {}", employeeId, ex.getMessage());
+            throw new RuntimeException(
+                    "Cannot delete employee because appreciations exist. Please remove appreciations first."
+            );
+        }
+        // 1️⃣ AttendanceActivity (MOST IMPORTANT)
+        attendanceActivityRepo.deleteByEmployeeId(employeeId);
+
+        // 2️⃣ Attendance
+        attendanceRepo.deleteByEmployeeId(employeeId);
 
         // 6) Now delete the employee
         repo.deleteByEmployeeId(employeeId);

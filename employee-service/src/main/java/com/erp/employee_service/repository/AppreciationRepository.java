@@ -9,4 +9,8 @@ import java.util.List;
 @Repository
 public interface AppreciationRepository extends JpaRepository<Appreciation, Long> {
     List<Appreciation> findByGivenTo_EmployeeIdOrderByDateDesc(String employeeId);
+    void deleteByPhoto_Id(Long photoId);
+
+    void deleteByGivenTo_EmployeeId(String employeeId);
+
 }

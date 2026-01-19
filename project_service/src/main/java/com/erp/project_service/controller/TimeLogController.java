@@ -164,6 +164,4 @@ public class TimeLogController {
         String me = SecurityUtils.getCurrentUserId();
         return ResponseEntity.ok(svc.getMyTimesheetSummary(me));
     }
-
-
 }

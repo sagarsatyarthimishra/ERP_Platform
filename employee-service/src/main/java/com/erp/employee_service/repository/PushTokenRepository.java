@@ -10,4 +10,5 @@ public interface PushTokenRepository extends JpaRepository<PushToken, Long> {
     Optional<PushToken> findByToken(String token);
     void deleteByToken(String token);
     void deleteByEmployeeId(String employeeId);
+
 }

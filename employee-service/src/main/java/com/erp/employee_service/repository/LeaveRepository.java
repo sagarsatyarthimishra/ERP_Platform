@@ -3,7 +3,9 @@ package com.erp.employee_service.repository;
 import com.erp.employee_service.entity.Employee;
 import com.erp.employee_service.entity.leave.Leave;
 import com.erp.employee_service.entity.leave.LeaveStatus;
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -49,4 +51,18 @@ public interface LeaveRepository extends JpaRepository<Leave, Long> {
     boolean existsByEmployeeAndStatusAndSingleDate(Employee emp, LeaveStatus leaveStatus, LocalDate date);
 
     void deleteByEmployeeEmployeeId(String employeeId);
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM Leave l WHERE l.employee.employeeId = :empId")
+    void deleteByEmployeeId(@Param("empId") String empId);
+
+    @Modifying
+    @Transactional
+    @Query("""
+DELETE FROM Leave l
+WHERE l.employee.employeeId = :empId
+   OR l.approvedBy.employeeId = :empId
+""")
+    void deleteAllForEmployee(@Param("empId") String empId);
+
 }
