@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface DealNoteRepository extends JpaRepository<DealNote, Long> {
     List<DealNote> findByDealIdOrderByCreatedAtDesc(Long dealId);
+    void deleteByDealId(Long id);
 }

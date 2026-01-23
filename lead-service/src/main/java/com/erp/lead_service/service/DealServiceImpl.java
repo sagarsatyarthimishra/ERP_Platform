@@ -56,6 +56,7 @@ public class DealServiceImpl implements DealService {
     private final DealFollowUpRepository dealFollowupRepository;
     private final DealDocumentRepository dealDocumentRepository;
     private final EmployeeServiceClient employeeServiceClient;
+    private final DealNoteRepository dealNoteRepository;
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -569,7 +570,8 @@ public class DealServiceImpl implements DealService {
         try { dealEmployeeRepository.deleteByDealId(id); } catch (Exception ignored) {}
         try { dealFollowupRepository.deleteByDealId(id); } catch (Exception ignored) {}
         try { dealDocumentRepository.deleteByDealId(id); } catch (Exception ignored) {}
-
+        try { priorityRepository.deleteByDealId(id);} catch (Exception ignored) {}
+        try { dealNoteRepository.deleteByDealId(id);} catch (Exception ignored) {}
 
         dealRepository.deleteById(id);
         log.info("Deleted deal with id {}", id);

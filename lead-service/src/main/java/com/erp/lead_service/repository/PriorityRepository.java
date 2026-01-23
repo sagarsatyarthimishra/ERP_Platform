@@ -18,4 +18,6 @@ public interface PriorityRepository extends JpaRepository<Priority, Long> {
     // Corrected query - Priority entity check karega
     @Query("SELECT COUNT(p) FROM Priority p WHERE p.deal IS NOT NULL AND p.id = :priorityId")
     long countByAssignedPriority(@Param("priorityId") Long priorityId);
+
+    void deleteByDealId(Long id);
 }
