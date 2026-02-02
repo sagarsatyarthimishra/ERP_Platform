@@ -29,7 +29,8 @@ public class SecurityConfig {
                                 "/auth/reset-password",
                                 "/auth/refresh",
                                 "/auth/logout",
-                                "/auth/health"
+                                "/auth/health",
+                                "/auth/translate"
                         ).permitAll()
                         .requestMatchers("/internal/**").permitAll()
                         .anyRequest().authenticated()

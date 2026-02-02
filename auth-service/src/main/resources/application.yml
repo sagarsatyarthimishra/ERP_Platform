@@ -47,3 +47,6 @@ jwt:
 internal:
   api:
     key: ${INTERNAL_API_KEY}
+google:
+  api:
+    key: xxxxx

@@ -9,10 +9,12 @@ import com.erp.auth_service.security.JwtUtil;
 import com.erp.auth_service.service.MailService;
 import com.erp.auth_service.service.RefreshTokenService;
 import io.jsonwebtoken.Claims;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -20,11 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
-
+@ControllerAdvice
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+    @Value("${google.api.key}")
+    private String googleApiKey;
 
+    private final WebClient webClient = WebClient.create();
     private final UserRepository userRepo;
     private final BCryptPasswordEncoder encoder;
     private final JwtUtil jwtUtil;
@@ -208,4 +213,38 @@ public class AuthController {
     public ResponseEntity<?> health() {
         return ResponseEntity.ok(Map.of("status","UP"));
     }
+
+    @PostMapping("/translate")
+    public ResponseEntity<?> translate(@RequestBody TranslateRequest request) {
+
+        String url = "https://translation.googleapis.com/language/translate/v2?key=" + googleApiKey;
+
+        try {
+            Map<String, Object> body = Map.of(
+                    "q", request.getText(),
+                    "target", request.getTargetLang(),
+                    "format", "text"
+            );
+
+            Map response = webClient.post()
+                    .uri(url)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(Map.class)
+                    .block();
+
+            Map data = (Map) response.get("data");
+            List translations = (List) data.get("translations");
+            Map first = (Map) translations.get(0);
+
+            return ResponseEntity.ok(
+                    Map.of("translatedText", first.get("translatedText"))
+            );
+
+        } catch (Exception e) {
+            return ResponseEntity.status(500)
+                    .body(Map.of("error", "Translation failed"));
+        }
+    }
+
 }
